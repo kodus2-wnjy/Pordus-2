@@ -225,13 +225,25 @@ export default function AdminModal({
   async function refreshAuthStatus() {
     setAuthStatusLoading(true);
     try {
-      const r = await fetch('/api/admin/status', { cache: 'no-store' });
+      const r = await fetch('/api/admin/status', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      const contentType = r.headers.get('content-type') || '';
       if (!r.ok) {
         if (r.status === 404) {
           setAuthError(
             'Layanan autentikasi server tidak ditemukan (HTTP 404). Pastikan aplikasi dijalankan dengan server penuh (npm run dev / npm start), bukan pratinjau statis.'
           );
+        } else {
+          setAuthError(`Gagal memeriksa status admin (HTTP ${r.status}).`);
         }
+        return;
+      }
+      if (!contentType.includes('application/json')) {
+        setAuthError(
+          'Sesi pratinjau perlu dimuat ulang. Silakan refresh halaman browser lalu coba masuk kembali.'
+        );
         return;
       }
       const data = await r.json();
@@ -244,7 +256,7 @@ export default function AdminModal({
         }
       }
     } catch {
-      // Keep default login screen on transient network error
+      setAuthError('Tidak dapat terhubung ke server autentikasi. Periksa koneksi lalu coba lagi.');
     } finally {
       setAuthStatusLoading(false);
     }
@@ -466,18 +478,22 @@ export default function AdminModal({
       const endpoint = needsSetup ? '/api/admin/setup' : '/api/admin/login';
       const res = await fetch(endpoint, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: trimmedUser,
           password: loginPassword,
         }),
       });
+      const contentType = res.headers.get('content-type') || '';
       const rawText = await res.text();
       let data: { token?: string; username?: string; error?: string } = {};
-      try {
-        data = rawText ? JSON.parse(rawText) : {};
-      } catch {
-        data = {};
+      if (contentType.includes('application/json') || rawText.trim().startsWith('{')) {
+        try {
+          data = rawText ? JSON.parse(rawText) : {};
+        } catch {
+          data = {};
+        }
       }
       if (!res.ok || !data.token || !data.username) {
         if (res.status === 409 || res.status === 400) {
@@ -486,6 +502,11 @@ export default function AdminModal({
         if (res.status === 404 && !data.error) {
           throw new Error(
             'Endpoint autentikasi admin tidak ditemukan (HTTP 404). Pastikan server backend aktif.'
+          );
+        }
+        if (!contentType.includes('application/json') && rawText.trim().startsWith('<')) {
+          throw new Error(
+            'Sesi pratinjau perlu dimuat ulang. Silakan refresh halaman browser lalu coba login lagi.'
           );
         }
         throw new Error(data.error || `Gagal autentikasi admin (HTTP ${res.status}).`);

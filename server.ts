@@ -125,7 +125,9 @@ function stripMatchingQuotes(value: string): string {
   if (
     trimmed.length >= 2 &&
     ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+      (trimmed.startsWith("'") && trimmed.endsWith("'")) ||
+      (trimmed.startsWith('“') && trimmed.endsWith('”')) ||
+      (trimmed.startsWith('‘') && trimmed.endsWith('’')))
   ) {
     return trimmed.slice(1, -1).trim();
   }
