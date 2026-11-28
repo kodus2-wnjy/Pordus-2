@@ -7,17 +7,13 @@ import {
   Eye,
   FileText,
   ListChecks,
-  Plus,
   Scale,
   ShieldCheck,
   Trophy,
-  UploadCloud,
 } from 'lucide-react';
 import {
   FileRecord,
   MatchRecord,
-  RW_OPTIONS,
-  SPORT_BRANCHES,
   formatFileSize,
   formatShortDate,
 } from '../types';
@@ -26,19 +22,6 @@ interface RulesAndScheduleSectionProps {
   files: FileRecord[];
   matches: MatchRecord[];
   onPreviewFile: (file: FileRecord) => void;
-  onUploadRules: () => void;
-  onUploadSchedule: () => void;
-  onAddMatch: (payload: {
-    sportBranch: string;
-    round: string;
-    teamA: string;
-    teamB: string;
-    scoreA: number | null;
-    scoreB: number | null;
-    dateLabel: string;
-    timeLabel: string;
-    venue: string;
-  }) => Promise<void>;
 }
 
 interface RuleChapter {
@@ -216,24 +199,9 @@ export default function RulesAndScheduleSection({
   files,
   matches,
   onPreviewFile,
-  onUploadRules,
-  onUploadSchedule,
-  onAddMatch,
 }: RulesAndScheduleSectionProps) {
   const [activeChapterId, setActiveChapterId] = useState<string>('bab-1');
-  const [matchFilter, setMatchFilter] = useState<'semua' | 'terjadwal' | 'selesai'>('semua');
-  const [showAddForm, setShowAddForm] = useState(false);
-
-  const [sportBranch, setSportBranch] = useState<string>(SPORT_BRANCHES[0]);
-  const [round, setRound] = useState('Penyisihan');
-  const [teamA, setTeamA] = useState<string>('RW 015');
-  const [teamB, setTeamB] = useState<string>('RW 017');
-  const [scoreA, setScoreA] = useState('');
-  const [scoreB, setScoreB] = useState('');
-  const [dateLabel, setDateLabel] = useState('Sabtu, 28 Nov 2026');
-  const [timeLabel, setTimeLabel] = useState('19:00 WIB');
-  const [venue, setVenue] = useState('Komplek Olahraga RW 017');
-  const [saving, setSaving] = useState(false);
+  const [matchFilter, setMatchFilter] = useState<'semua' | 'terjadwal' | 'berlangsung' | 'selesai'>('semua');
 
   const ruleFiles = files.filter((f) => f.category === 'peraturan');
   const scheduleFiles = files.filter((f) => f.category === 'jadwal');
@@ -246,26 +214,6 @@ export default function RulesAndScheduleSection({
     matchFilter === 'semua'
       ? matches
       : matches.filter((m) => m.status === matchFilter);
-
-  async function handleCreateMatch(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    await onAddMatch({
-      sportBranch,
-      round,
-      teamA,
-      teamB,
-      scoreA: scoreA.trim() === '' ? null : Number(scoreA),
-      scoreB: scoreB.trim() === '' ? null : Number(scoreB),
-      dateLabel,
-      timeLabel,
-      venue,
-    });
-    setSaving(false);
-    setShowAddForm(false);
-    setScoreA('');
-    setScoreB('');
-  }
 
   return (
     <>
@@ -286,8 +234,8 @@ export default function RulesAndScheduleSection({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-              {officialRulesPdf && (
+            {officialRulesPdf && (
+              <div className="self-start sm:self-auto">
                 <button
                   type="button"
                   onClick={() => onPreviewFile(officialRulesPdf)}
@@ -296,16 +244,8 @@ export default function RulesAndScheduleSection({
                   <BookOpen className="h-4 w-4" aria-hidden="true" />
                   <span>Baca PDF Lengkap</span>
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={onUploadRules}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer min-h-[40px]"
-              >
-                <UploadCloud className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                <span>Unggah Dokumen Peraturan</span>
-              </button>
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Highlight Key Rules Strip */}
@@ -497,159 +437,21 @@ export default function RulesAndScheduleSection({
       {/* Jadwal & Hasil Pertandingan */}
       <section id="jadwal" className="border-t border-white/10 py-14 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-xs font-medium text-emerald-400">
-                Agenda &amp; Skor Pertandingan
-              </p>
-              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                Jadwal &amp; Hasil Pertandingan
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={onUploadSchedule}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors cursor-pointer min-h-[40px]"
-              >
-                <UploadCloud className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                <span>Unggah File Jadwal / CSV</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowAddForm((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer min-h-[40px]"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Tambah Pertandingan</span>
-              </button>
-            </div>
+          <div>
+            <p className="text-xs font-medium text-emerald-400">
+              Agenda &amp; Skor Pertandingan
+            </p>
+            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Jadwal &amp; Hasil Pertandingan
+            </h2>
           </div>
 
-          {showAddForm && (
-            <form
-              onSubmit={handleCreateMatch}
-              className="mt-6 rounded-2xl border border-white/10 bg-[#121826] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
-            >
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Cabang Olahraga</label>
-                <select
-                  value={sportBranch}
-                  onChange={(e) => setSportBranch(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
-                >
-                  {SPORT_BRANCHES.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Babak</label>
-                <input
-                  type="text"
-                  value={round}
-                  onChange={(e) => setRound(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Tim A</label>
-                <select
-                  value={teamA}
-                  onChange={(e) => setTeamA(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
-                >
-                  {RW_OPTIONS.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Tim B</label>
-                <select
-                  value={teamB}
-                  onChange={(e) => setTeamB(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
-                >
-                  {RW_OPTIONS.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Tanggal</label>
-                <input
-                  type="text"
-                  value={dateLabel}
-                  onChange={(e) => setDateLabel(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Jam</label>
-                <input
-                  type="text"
-                  value={timeLabel}
-                  onChange={(e) => setTimeLabel(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Skor Tim A (Opsional)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={scoreA}
-                  onChange={(e) => setScoreA(e.target.value)}
-                  placeholder="Kosongkan jika belum main"
-                  className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Skor Tim B (Opsional)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={scoreB}
-                  onChange={(e) => setScoreB(e.target.value)}
-                  placeholder="Kosongkan jika belum main"
-                  className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
-                />
-              </div>
-              <div className="sm:col-span-2 lg:col-span-3">
-                <label className="block text-xs text-slate-400 mb-1">Lokasi Lapangan</label>
-                <input
-                  type="text"
-                  value={venue}
-                  onChange={(e) => setVenue(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
-                />
-              </div>
-              <div className="flex items-end gap-2">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 cursor-pointer min-h-[42px]"
-                >
-                  {saving ? 'Menyimpan...' : 'Simpan Jadwal'}
-                </button>
-              </div>
-            </form>
-          )}
-
           {/* Filter Tabs */}
-          <div className="mt-6 flex items-center gap-2">
+          <div className="mt-6 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             {(
               [
                 ['semua', 'Semua Pertandingan'],
+                ['berlangsung', 'Sedang Berlangsung'],
                 ['terjadwal', 'Akan Datang'],
                 ['selesai', 'Hasil Selesai'],
               ] as const
@@ -658,7 +460,7 @@ export default function RulesAndScheduleSection({
                 key={key}
                 type="button"
                 onClick={() => setMatchFilter(key)}
-                className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer min-h-[40px] whitespace-nowrap ${
+                className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer min-h-[40px] whitespace-nowrap shrink-0 ${
                   matchFilter === key
                     ? 'bg-emerald-500 text-slate-950 font-semibold'
                     : 'border border-white/10 bg-[#121826] text-slate-300 hover:bg-white/10'
@@ -671,61 +473,182 @@ export default function RulesAndScheduleSection({
 
           {/* Match Cards Grid */}
           <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredMatches.map((m) => (
-              <div
-                key={m.id}
-                className="rounded-2xl border border-white/10 bg-[#121826] p-5"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
-                  <span className="font-medium text-emerald-400">
-                    {m.sportBranch} · {m.round}
-                  </span>
-                  <span className="font-medium text-slate-300">
-                    {m.status === 'selesai'
-                      ? 'Selesai'
-                      : m.status === 'berlangsung'
-                      ? 'Berlangsung'
-                      : 'Terjadwal'}
-                  </span>
-                </div>
+            {filteredMatches.map((m) => {
+              const detailLines: string[] = [];
 
-                <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-[#090D16] border border-white/10 px-4 py-3.5">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-display text-lg font-bold text-white truncate">{m.teamA}</p>
-                    <p className="text-xs text-slate-400">Kontingen A</p>
+              // Voli Set 1-3
+              if (m.setScores) {
+                const s: string[] = [];
+                if (m.setScores.set1A != null && m.setScores.set1B != null) {
+                  s.push(`Set 1: ${m.setScores.set1A}–${m.setScores.set1B}`);
+                }
+                if (m.setScores.set2A != null && m.setScores.set2B != null) {
+                  s.push(`Set 2: ${m.setScores.set2A}–${m.setScores.set2B}`);
+                }
+                if (m.setScores.set3A != null && m.setScores.set3B != null) {
+                  s.push(`Set 3: ${m.setScores.set3A}–${m.setScores.set3B}`);
+                }
+                if (s.length > 0) detailLines.push(s.join(' · '));
+              }
+
+              // Bulu Tangkis Ganda 1-3
+              if (m.badmintonScores) {
+                const bs = m.badmintonScores;
+                const pairs: {
+                  label: string;
+                  a: number | null;
+                  b: number | null;
+                  pA?: string;
+                  pB?: string;
+                }[] = [
+                  {
+                    label: 'Ganda 1',
+                    a: bs.ganda1A,
+                    b: bs.ganda1B,
+                    pA: bs.ganda1PlayerA,
+                    pB: bs.ganda1PlayerB,
+                  },
+                  {
+                    label: 'Ganda 2',
+                    a: bs.ganda2A,
+                    b: bs.ganda2B,
+                    pA: bs.ganda2PlayerA,
+                    pB: bs.ganda2PlayerB,
+                  },
+                  {
+                    label: 'Ganda 3',
+                    a: bs.ganda3A,
+                    b: bs.ganda3B,
+                    pA: bs.ganda3PlayerA,
+                    pB: bs.ganda3PlayerB,
+                  },
+                ];
+                for (const item of pairs) {
+                  const hasScore = item.a != null && item.b != null;
+                  const playersText =
+                    item.pA || item.pB
+                      ? `${item.pA || m.teamA} vs ${item.pB || m.teamB}`
+                      : '';
+                  if (hasScore && playersText) {
+                    detailLines.push(`${item.label} (${playersText}): ${item.a}–${item.b}`);
+                  } else if (hasScore) {
+                    detailLines.push(`${item.label}: ${item.a}–${item.b}`);
+                  } else if (playersText) {
+                    detailLines.push(`${item.label}: ${playersText}`);
+                  }
+                }
+              }
+
+              // Tenis Meja 5 partai x 5 set
+              if (m.tableTennisPartai && m.tableTennisPartai.length > 0) {
+                const partaiSummaries: string[] = [];
+                for (const p of m.tableTennisPartai) {
+                  let sa = 0;
+                  let sb = 0;
+                  const setStrings: string[] = [];
+                  for (const s of p.sets) {
+                    if (s.a != null && s.b != null && (s.a > 0 || s.b > 0)) {
+                      setStrings.push(`${s.a}–${s.b}`);
+                      if (s.a > s.b) sa += 1;
+                      else if (s.b > s.a) sb += 1;
+                    }
+                  }
+                  const playersText =
+                    p.playerA || p.playerB
+                      ? `${p.playerA || m.teamA} vs ${p.playerB || m.teamB}`
+                      : '';
+                  if (setStrings.length > 0 && playersText) {
+                    partaiSummaries.push(
+                      `${p.label} (${playersText}): ${sa}–${sb} (${setStrings.join(', ')})`
+                    );
+                  } else if (setStrings.length > 0) {
+                    partaiSummaries.push(`${p.label}: ${sa}–${sb} (${setStrings.join(', ')})`);
+                  } else if (playersText) {
+                    partaiSummaries.push(`${p.label}: ${playersText}`);
+                  }
+                }
+                if (partaiSummaries.length > 0) {
+                  detailLines.push(...partaiSummaries);
+                }
+              }
+
+              return (
+                <div
+                  key={m.id}
+                  className="rounded-2xl border border-white/10 bg-[#121826] p-5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+                    <span className="font-medium text-emerald-400">
+                      {m.sportBranch} · {m.round}
+                    </span>
+                    <span className="font-medium text-slate-300">
+                      {m.status === 'selesai'
+                        ? 'Selesai'
+                        : m.status === 'berlangsung'
+                        ? 'Berlangsung'
+                        : 'Terjadwal'}
+                    </span>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 font-mono text-xl font-bold text-white tabular-nums">
-                    {m.scoreA !== null && m.scoreB !== null ? (
-                      <>
-                        <span>{m.scoreA}</span>
-                        <span className="text-slate-500">:</span>
-                        <span>{m.scoreB}</span>
-                      </>
-                    ) : (
-                      <span className="text-xs font-sans font-semibold text-slate-400">VS</span>
-                    )}
+                  <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-[#090D16] border border-white/10 px-4 py-3.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display text-lg font-bold text-white truncate">{m.teamA}</p>
+                      <p className="text-xs text-slate-400">Kontingen A</p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0 font-mono text-xl font-bold text-white tabular-nums">
+                      {m.scoreA !== null && m.scoreB !== null ? (
+                        <>
+                          <span>{m.scoreA}</span>
+                          <span className="text-slate-500">:</span>
+                          <span>{m.scoreB}</span>
+                        </>
+                      ) : (
+                        <span className="text-xs font-sans font-semibold text-slate-400">VS</span>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1 text-right">
+                      <p className="font-display text-lg font-bold text-white truncate">{m.teamB}</p>
+                      <p className="text-xs text-slate-400">Kontingen B</p>
+                    </div>
                   </div>
 
-                  <div className="min-w-0 flex-1 text-right">
-                    <p className="font-display text-lg font-bold text-white truncate">{m.teamB}</p>
-                    <p className="text-xs text-slate-400">Kontingen B</p>
+                  {detailLines.length > 0 && (
+                    <div className="mt-2.5 space-y-1 text-center font-mono text-xs text-emerald-300 tabular-nums">
+                      {detailLines.map((line, i) => (
+                        <p key={i}>{line}</p>
+                      ))}
+                    </div>
+                  )}
+
+                  {m.goalScorers && m.goalScorers.length > 0 && (
+                    <div className="mt-2.5 rounded-lg bg-[#090D16] border border-white/10 px-3 py-2 text-xs text-slate-300">
+                      <span className="font-semibold text-emerald-400">Pencetak Gol: </span>
+                      {m.goalScorers
+                        .map((g) => {
+                          const teamName = g.team === 'A' ? m.teamA : m.teamB;
+                          const minStr = g.minute ? ` ${g.minute}` : '';
+                          return `${g.playerName} (${teamName}, ${g.goals} gol${minStr})`;
+                        })
+                        .join(' · ')}
+                    </div>
+                  )}
+
+                  <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                      {m.dateLabel} · {m.timeLabel}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Trophy className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                      {m.venue}
+                    </span>
                   </div>
                 </div>
-
-                <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
-                  <span className="inline-flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                    {m.dateLabel} · {m.timeLabel}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1">
-                    <Trophy className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                    {m.venue}
-                  </span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Auto-displayed Uploaded Schedule / Bagan Files */}

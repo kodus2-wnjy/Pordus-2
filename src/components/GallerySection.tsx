@@ -6,8 +6,6 @@ import {
   FileText,
   Film,
   Search,
-  Trash2,
-  UploadCloud,
 } from 'lucide-react';
 import {
   CATEGORY_LABELS,
@@ -20,15 +18,11 @@ import {
 interface GallerySectionProps {
   files: FileRecord[];
   onPreviewFile: (file: FileRecord) => void;
-  onDeleteFile: (id: string) => Promise<void>;
-  onOpenUploadGallery: () => void;
 }
 
 export default function GallerySection({
   files,
   onPreviewFile,
-  onDeleteFile,
-  onOpenUploadGallery,
 }: GallerySectionProps) {
   const [kindFilter, setKindFilter] = useState<'semua' | MediaKind>('semua');
   const [query, setQuery] = useState('');
@@ -52,28 +46,17 @@ export default function GallerySection({
   return (
     <section id="galeri" className="border-t border-white/10 bg-[#0D1320] py-14 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-medium text-emerald-400">
-              Galeri &amp; Arsip Media Otomatis
-            </p>
-            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Galeri &amp; Semua Berkas
-            </h2>
-            <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
-              Seluruh foto dokumentasi, video pertandingan, dan dokumen yang telah diunggah
-              terindeks otomatis dan dapat langsung dipratinjau atau diunduh.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onOpenUploadGallery}
-            className="inline-flex items-center gap-2 self-start sm:self-auto rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer min-h-[40px]"
-          >
-            <UploadCloud className="h-4 w-4" aria-hidden="true" />
-            <span>Tambah ke Galeri</span>
-          </button>
+        <div>
+          <p className="text-xs font-medium text-emerald-400">
+            Galeri &amp; Arsip Media Otomatis
+          </p>
+          <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            Galeri &amp; Semua Berkas
+          </h2>
+          <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
+            Seluruh foto dokumentasi, video pertandingan, dan dokumen yang telah diunggah panitia
+            melalui menu Admin terindeks otomatis dan dapat langsung dipratinjau atau diunduh.
+          </p>
         </div>
 
         {/* Filter & Search Bar */}
@@ -193,36 +176,23 @@ export default function GallerySection({
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => onPreviewFile(file)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/15 cursor-pointer min-h-[36px]"
-                        >
-                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Lihat</span>
-                        </button>
-                        <a
-                          href={downloadHref}
-                          download={file.originalName}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/5 min-h-[36px]"
-                        >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Unduh</span>
-                        </a>
-                      </div>
-
-                      {!file.isBuiltIn && (
-                        <button
-                          type="button"
-                          onClick={() => void onDeleteFile(file.id)}
-                          aria-label={`Hapus ${file.title}`}
-                          className="inline-flex items-center justify-center rounded-lg p-2 text-slate-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors cursor-pointer min-h-[36px] min-w-[36px]"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      )}
+                    <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => onPreviewFile(file)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/15 cursor-pointer min-h-[36px]"
+                      >
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Lihat</span>
+                      </button>
+                      <a
+                        href={downloadHref}
+                        download={file.originalName}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/5 min-h-[36px]"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Unduh</span>
+                      </a>
                     </div>
                   </div>
                 </div>

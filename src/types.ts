@@ -29,6 +29,56 @@ export interface CommentRecord {
   createdAt: string;
 }
 
+export interface SetScores {
+  set1A: number | null;
+  set1B: number | null;
+  set2A: number | null;
+  set2B: number | null;
+  set3A: number | null;
+  set3B: number | null;
+}
+
+export interface BadmintonScores {
+  ganda1A: number | null;
+  ganda1B: number | null;
+  ganda1PlayerA?: string;
+  ganda1PlayerB?: string;
+  ganda2A: number | null;
+  ganda2B: number | null;
+  ganda2PlayerA?: string;
+  ganda2PlayerB?: string;
+  ganda3A: number | null;
+  ganda3B: number | null;
+  ganda3PlayerA?: string;
+  ganda3PlayerB?: string;
+}
+
+export interface TableTennisSet {
+  a: number | null;
+  b: number | null;
+}
+
+export type TableTennisPartaiLabel =
+  | 'Ganda 1'
+  | 'Tunggal 1'
+  | 'Ganda 2'
+  | 'Tunggal 2'
+  | 'Ganda 3';
+
+export interface TableTennisPartai {
+  label: TableTennisPartaiLabel;
+  playerA?: string;
+  playerB?: string;
+  sets: TableTennisSet[];
+}
+
+export interface GoalScorer {
+  team: 'A' | 'B';
+  playerName: string;
+  goals: number;
+  minute?: string;
+}
+
 export interface MatchRecord {
   id: string;
   sportBranch: string;
@@ -37,6 +87,10 @@ export interface MatchRecord {
   teamB: string;
   scoreA: number | null;
   scoreB: number | null;
+  setScores?: SetScores;
+  badmintonScores?: BadmintonScores;
+  tableTennisPartai?: TableTennisPartai[];
+  goalScorers?: GoalScorer[];
   dateLabel: string;
   timeLabel: string;
   venue: string;

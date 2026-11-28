@@ -1,4 +1,3 @@
-import { UploadCloud } from 'lucide-react';
 import { FileRecord, SPORT_BRANCHES } from '../types';
 
 interface ParticipantsSectionProps {
@@ -6,7 +5,6 @@ interface ParticipantsSectionProps {
   activeBranch: string;
   onChangeBranch: (branch: string) => void;
   onPreviewFile: (file: FileRecord) => void;
-  onQuickUploadTeam: (branch: string) => void;
 }
 
 export default function ParticipantsSection({
@@ -14,7 +12,6 @@ export default function ParticipantsSection({
   activeBranch,
   onChangeBranch,
   onPreviewFile,
-  onQuickUploadTeam,
 }: ParticipantsSectionProps) {
   const participantFiles = files.filter((f) => f.category === 'peserta');
   const filterTabs = ['Semua', ...SPORT_BRANCHES];
@@ -33,42 +30,29 @@ export default function ParticipantsSection({
             Peserta
           </h2>
           <p className="mt-2 max-w-xl text-sm text-slate-400">
-            Foto kontingen per RW otomatis tampil sesuai cabang olahraga saat diunggah.
+            Foto kontingen per RW otomatis tampil sesuai cabang olahraga saat diunggah oleh panitia melalui menu Admin.
           </p>
         </div>
 
-        {/* Interactive Filter Tabs + Quick Upload */}
-        <div className="mt-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-            {filterTabs.map((tab) => {
-              const isActive = activeBranch === tab;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => onChangeBranch(tab)}
-                  className={`whitespace-nowrap shrink-0 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer min-h-[40px] ${
-                    isActive
-                      ? 'bg-emerald-500 text-slate-950 font-semibold'
-                      : 'border border-white/10 bg-[#121826] text-slate-300 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  {tab}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={() =>
-              onQuickUploadTeam(activeBranch === 'Semua' ? SPORT_BRANCHES[0] : activeBranch)
-            }
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
-          >
-            <UploadCloud className="h-4 w-4" aria-hidden="true" />
-            <span>Unggah Foto Kontingen</span>
-          </button>
+        {/* Interactive Filter Tabs */}
+        <div className="mt-7 flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          {filterTabs.map((tab) => {
+            const isActive = activeBranch === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => onChangeBranch(tab)}
+                className={`whitespace-nowrap shrink-0 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer min-h-[40px] ${
+                  isActive
+                    ? 'bg-emerald-500 text-slate-950 font-semibold'
+                    : 'border border-white/10 bg-[#121826] text-slate-300 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                {tab}
+              </button>
+            );
+          })}
         </div>
 
         {/* Grouped Participant Cards */}
@@ -93,14 +77,6 @@ export default function ParticipantsSection({
                     <p className="text-sm text-slate-300">
                       Belum ada foto tim untuk kategori {branch}.
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => onQuickUploadTeam(branch)}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/15 cursor-pointer min-h-[40px]"
-                    >
-                      <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Unggah Foto {branch}</span>
-                    </button>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

@@ -3,6 +3,8 @@ import { Menu, Shield, X } from 'lucide-react';
 
 interface NavbarProps {
   onOpenAdmin: () => void;
+  isAdmin?: boolean;
+  adminUsername?: string | null;
 }
 
 const NAV_LINKS = [
@@ -13,7 +15,7 @@ const NAV_LINKS = [
   { href: '#galeri', label: 'Galeri' },
 ];
 
-export default function Navbar({ onOpenAdmin }: NavbarProps) {
+export default function Navbar({ onOpenAdmin, isAdmin = false, adminUsername }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -54,7 +56,7 @@ export default function Navbar({ onOpenAdmin }: NavbarProps) {
             className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-emerald-400 active:scale-[0.99] transition-all whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
             <Shield className="h-4 w-4" aria-hidden="true" />
-            <span>Admin</span>
+            <span>{isAdmin && adminUsername ? `Admin · ${adminUsername}` : 'Admin'}</span>
           </button>
 
           <button

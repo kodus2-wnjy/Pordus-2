@@ -4,28 +4,68 @@ import {
   Check,
   CheckCircle2,
   Eye,
+  EyeOff,
+  Lock,
+  LogOut,
   Save,
   Shield,
   Star,
   Trash2,
   UploadCloud,
+  UserCheck,
   X,
 } from 'lucide-react';
 import {
+  BadmintonScores,
   CATEGORY_LABELS,
   FileRecord,
+  GoalScorer,
   MatchRecord,
   RW_OPTIONS,
   SPORT_BRANCHES,
+  SetScores,
+  TableTennisPartai,
   UploadCategoryChoice,
   formatFileSize,
 } from '../types';
+import MatchDetailInputs, {
+  BadmintonDraft,
+  EMPTY_BADMINTON_DRAFT,
+  EMPTY_VOLLEY_DRAFT,
+  GoalScorerDraft,
+  TableTennisPartaiDraft,
+  VolleyDraft,
+  createEmptyTTDraft,
+  deriveBadmintonWins,
+  deriveTTWins,
+  deriveVolleyWins,
+  draftToBadmintonScores,
+  draftToGoalScorers,
+  draftToSetScores,
+  draftToTTPartai,
+  getSportCategory,
+  toNumOrNull,
+} from './MatchDetailInputs';
 
 export type AdminTab = 'matches' | 'upload';
+
+interface InlineMatchEdit {
+  scoreA: string;
+  scoreB: string;
+  volley: VolleyDraft;
+  badminton: BadmintonDraft;
+  tableTennis: TableTennisPartaiDraft[];
+  goalScorers: GoalScorerDraft[];
+  status: 'terjadwal' | 'berlangsung' | 'selesai';
+}
 
 interface AdminModalProps {
   open: boolean;
   initialTab: AdminTab;
+  adminToken: string | null;
+  adminUsername: string | null;
+  onLoginSuccess: (token: string, username: string) => void;
+  onLogout: () => Promise<void>;
   files: FileRecord[];
   matches: MatchRecord[];
   onClose: () => void;
@@ -36,6 +76,10 @@ interface AdminModalProps {
     teamB: string;
     scoreA: number | null;
     scoreB: number | null;
+    setScores?: SetScores;
+    badmintonScores?: BadmintonScores;
+    tableTennisPartai?: TableTennisPartai[];
+    goalScorers?: GoalScorer[];
     dateLabel: string;
     timeLabel: string;
     venue: string;
@@ -46,6 +90,10 @@ interface AdminModalProps {
     payload: {
       scoreA: number | null;
       scoreB: number | null;
+      setScores?: SetScores;
+      badmintonScores?: BadmintonScores;
+      tableTennisPartai?: TableTennisPartai[];
+      goalScorers?: GoalScorer[];
       status: 'terjadwal' | 'berlangsung' | 'selesai';
     }
   ) => Promise<void>;
@@ -56,9 +104,66 @@ interface AdminModalProps {
   onPreviewFile: (file: FileRecord) => void;
 }
 
+function buildEditFromMatch(m: MatchRecord): InlineMatchEdit {
+  const emptyTT = createEmptyTTDraft();
+  const ttPartai: TableTennisPartaiDraft[] = m.tableTennisPartai
+    ? emptyTT.map((def, idx) => {
+        const saved = m.tableTennisPartai?.[idx];
+        return {
+          label: def.label,
+          playerA: saved?.playerA || '',
+          playerB: saved?.playerB || '',
+          sets: def.sets.map((s, sIdx) => ({
+            a: saved?.sets?.[sIdx]?.a != null ? String(saved.sets[sIdx].a) : s.a,
+            b: saved?.sets?.[sIdx]?.b != null ? String(saved.sets[sIdx].b) : s.b,
+          })),
+        };
+      })
+    : emptyTT;
+
+  return {
+    scoreA: m.scoreA === null ? '' : String(m.scoreA),
+    scoreB: m.scoreB === null ? '' : String(m.scoreB),
+    volley: {
+      set1A: m.setScores?.set1A != null ? String(m.setScores.set1A) : '',
+      set1B: m.setScores?.set1B != null ? String(m.setScores.set1B) : '',
+      set2A: m.setScores?.set2A != null ? String(m.setScores.set2A) : '',
+      set2B: m.setScores?.set2B != null ? String(m.setScores.set2B) : '',
+      set3A: m.setScores?.set3A != null ? String(m.setScores.set3A) : '',
+      set3B: m.setScores?.set3B != null ? String(m.setScores.set3B) : '',
+    },
+    badminton: {
+      ganda1A: m.badmintonScores?.ganda1A != null ? String(m.badmintonScores.ganda1A) : '',
+      ganda1B: m.badmintonScores?.ganda1B != null ? String(m.badmintonScores.ganda1B) : '',
+      ganda1PlayerA: m.badmintonScores?.ganda1PlayerA || '',
+      ganda1PlayerB: m.badmintonScores?.ganda1PlayerB || '',
+      ganda2A: m.badmintonScores?.ganda2A != null ? String(m.badmintonScores.ganda2A) : '',
+      ganda2B: m.badmintonScores?.ganda2B != null ? String(m.badmintonScores.ganda2B) : '',
+      ganda2PlayerA: m.badmintonScores?.ganda2PlayerA || '',
+      ganda2PlayerB: m.badmintonScores?.ganda2PlayerB || '',
+      ganda3A: m.badmintonScores?.ganda3A != null ? String(m.badmintonScores.ganda3A) : '',
+      ganda3B: m.badmintonScores?.ganda3B != null ? String(m.badmintonScores.ganda3B) : '',
+      ganda3PlayerA: m.badmintonScores?.ganda3PlayerA || '',
+      ganda3PlayerB: m.badmintonScores?.ganda3PlayerB || '',
+    },
+    tableTennis: ttPartai,
+    goalScorers: (m.goalScorers || []).map((g) => ({
+      team: g.team,
+      playerName: g.playerName,
+      goals: String(g.goals),
+      minute: g.minute || '',
+    })),
+    status: m.status,
+  };
+}
+
 export default function AdminModal({
   open,
   initialTab,
+  adminToken,
+  adminUsername,
+  onLoginSuccess,
+  onLogout,
   files,
   matches,
   onClose,
@@ -72,6 +177,16 @@ export default function AdminModal({
 }: AdminModalProps) {
   const [tab, setTab] = useState<AdminTab>(initialTab);
 
+  // Auth gate state
+  const [authStatusLoading, setAuthStatusLoading] = useState(false);
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
   // New match form state
   const [sportBranch, setSportBranch] = useState<string>(SPORT_BRANCHES[0]);
   const [round, setRound] = useState('Penyisihan');
@@ -79,17 +194,20 @@ export default function AdminModal({
   const [teamB, setTeamB] = useState<string>('RW 017');
   const [scoreA, setScoreA] = useState('');
   const [scoreB, setScoreB] = useState('');
+  const [volleyDraft, setVolleyDraft] = useState<VolleyDraft>(EMPTY_VOLLEY_DRAFT);
+  const [badmintonDraft, setBadmintonDraft] = useState<BadmintonDraft>(EMPTY_BADMINTON_DRAFT);
+  const [ttDraft, setTtDraft] = useState<TableTennisPartaiDraft[]>(() => createEmptyTTDraft());
+  const [goalScorersDraft, setGoalScorersDraft] = useState<GoalScorerDraft[]>([]);
   const [dateLabel, setDateLabel] = useState('Sabtu, 28 Nov 2026');
   const [timeLabel, setTimeLabel] = useState('19:00 WIB');
   const [venue, setVenue] = useState('Komplek Olahraga RW 017');
   const [status, setStatus] = useState<'terjadwal' | 'berlangsung' | 'selesai'>('terjadwal');
   const [savingMatch, setSavingMatch] = useState(false);
   const [matchNotice, setMatchNotice] = useState<string | null>(null);
+  const [matchError, setMatchError] = useState<string | null>(null);
 
   // Inline match edits state
-  const [edits, setEdits] = useState<
-    Record<string, { scoreA: string; scoreB: string; status: 'terjadwal' | 'berlangsung' | 'selesai' }>
-  >({});
+  const [edits, setEdits] = useState<Record<string, InlineMatchEdit>>({});
   const [savedMatchId, setSavedMatchId] = useState<string | null>(null);
 
   // Upload state
@@ -106,22 +224,32 @@ export default function AdminModal({
     if (open) {
       setTab(initialTab);
       setMatchNotice(null);
+      setMatchError(null);
       setUploadNotice(null);
       setUploadError(null);
+      setAuthError(null);
+
+      if (!adminToken) {
+        setAuthStatusLoading(true);
+        fetch('/api/admin/status')
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && typeof data.needsSetup === 'boolean') {
+              setNeedsSetup(data.needsSetup);
+            }
+          })
+          .catch(() => {
+            // Keep default login screen on transient network error
+          })
+          .finally(() => setAuthStatusLoading(false));
+      }
     }
-  }, [open, initialTab]);
+  }, [open, initialTab, adminToken]);
 
   useEffect(() => {
-    const nextEdits: Record<
-      string,
-      { scoreA: string; scoreB: string; status: 'terjadwal' | 'berlangsung' | 'selesai' }
-    > = {};
+    const nextEdits: Record<string, InlineMatchEdit> = {};
     for (const m of matches) {
-      nextEdits[m.id] = {
-        scoreA: m.scoreA === null ? '' : String(m.scoreA),
-        scoreB: m.scoreB === null ? '' : String(m.scoreB),
-        status: m.status,
-      };
+      nextEdits[m.id] = buildEditFromMatch(m);
     }
     setEdits(nextEdits);
   }, [matches]);
@@ -136,45 +264,216 @@ export default function AdminModal({
 
   if (!open) return null;
 
+  const sportCat = getSportCategory(sportBranch);
+
+  function handleNewVolleyChange(next: VolleyDraft) {
+    setVolleyDraft(next);
+    const d = deriveVolleyWins(next);
+    if (d) {
+      setScoreA(String(d.a));
+      setScoreB(String(d.b));
+      if (status === 'terjadwal') setStatus('selesai');
+    }
+  }
+
+  function handleNewBadmintonChange(next: BadmintonDraft) {
+    setBadmintonDraft(next);
+    const d = deriveBadmintonWins(next);
+    if (d) {
+      setScoreA(String(d.a));
+      setScoreB(String(d.b));
+      if (status === 'terjadwal') setStatus('selesai');
+    }
+  }
+
+  function handleNewTTChange(next: TableTennisPartaiDraft[]) {
+    setTtDraft(next);
+    const d = deriveTTWins(next);
+    if (d) {
+      setScoreA(String(d.a));
+      setScoreB(String(d.b));
+      if (status === 'terjadwal') setStatus('selesai');
+    }
+  }
+
+  function handleNewGoalScorersChange(next: GoalScorerDraft[]) {
+    setGoalScorersDraft(next);
+    if (next.length > 0) {
+      let a = 0;
+      let b = 0;
+      for (const row of next) {
+        const g = Math.max(1, Number(row.goals) || 1);
+        if (row.team === 'A') a += g;
+        else b += g;
+      }
+      setScoreA(String(a));
+      setScoreB(String(b));
+      if (status === 'terjadwal') setStatus('selesai');
+    }
+  }
+
   async function handleSubmitNewMatch(e: React.FormEvent) {
     e.preventDefault();
     setSavingMatch(true);
     setMatchNotice(null);
+    setMatchError(null);
     try {
+      const setScores = sportCat === 'voli' ? draftToSetScores(volleyDraft) : undefined;
+      const badmintonScores =
+        sportCat === 'badminton' ? draftToBadmintonScores(badmintonDraft) : undefined;
+      const tableTennisPartai =
+        sportCat === 'tenis_meja' ? draftToTTPartai(ttDraft) : undefined;
+      const goalScorers =
+        sportCat === 'futsal' ? draftToGoalScorers(goalScorersDraft) : undefined;
+
+      const derived =
+        sportCat === 'voli'
+          ? deriveVolleyWins(volleyDraft)
+          : sportCat === 'badminton'
+          ? deriveBadmintonWins(badmintonDraft)
+          : sportCat === 'tenis_meja'
+          ? deriveTTWins(ttDraft)
+          : null;
+
+      const finalScoreA = toNumOrNull(scoreA) ?? (derived ? derived.a : null);
+      const finalScoreB = toNumOrNull(scoreB) ?? (derived ? derived.b : null);
+
       await onAddMatch({
         sportBranch,
         round,
         teamA,
         teamB,
-        scoreA: scoreA.trim() === '' ? null : Number(scoreA),
-        scoreB: scoreB.trim() === '' ? null : Number(scoreB),
+        scoreA: finalScoreA,
+        scoreB: finalScoreB,
+        setScores,
+        badmintonScores,
+        tableTennisPartai,
+        goalScorers,
         dateLabel,
         timeLabel,
         venue,
-        status,
+        status:
+          status === 'terjadwal' && (finalScoreA !== null || finalScoreB !== null)
+            ? 'selesai'
+            : status,
       });
+
       setScoreA('');
       setScoreB('');
-      setMatchNotice('Jadwal & hasil pertandingan berhasil ditambahkan.');
+      setVolleyDraft(EMPTY_VOLLEY_DRAFT);
+      setBadmintonDraft(EMPTY_BADMINTON_DRAFT);
+      setTtDraft(createEmptyTTDraft());
+      setGoalScorersDraft([]);
+      setMatchNotice('Jadwal & hasil pertandingan berhasil disimpan dan tampil di halaman.');
+    } catch (err) {
+      setMatchError(err instanceof Error ? err.message : 'Gagal menyimpan jadwal pertandingan.');
     } finally {
       setSavingMatch(false);
     }
   }
 
-  async function handleSaveInlineMatch(id: string) {
-    const draft = edits[id];
+  async function handleSaveInlineMatch(m: MatchRecord) {
+    const draft = edits[m.id];
     if (!draft) return;
-    await onUpdateMatch(id, {
-      scoreA: draft.scoreA.trim() === '' ? null : Number(draft.scoreA),
-      scoreB: draft.scoreB.trim() === '' ? null : Number(draft.scoreB),
-      status: draft.status,
-    });
-    setSavedMatchId(id);
-    window.setTimeout(() => setSavedMatchId((prev) => (prev === id ? null : prev)), 2000);
+    setMatchError(null);
+    try {
+      const cat = getSportCategory(m.sportBranch);
+      const setScores = cat === 'voli' ? draftToSetScores(draft.volley) : undefined;
+      const badmintonScores =
+        cat === 'badminton' ? draftToBadmintonScores(draft.badminton) : undefined;
+      const tableTennisPartai =
+        cat === 'tenis_meja' ? draftToTTPartai(draft.tableTennis) : undefined;
+      const goalScorers =
+        cat === 'futsal' ? draftToGoalScorers(draft.goalScorers) : undefined;
+
+      const derived =
+        cat === 'voli'
+          ? deriveVolleyWins(draft.volley)
+          : cat === 'badminton'
+          ? deriveBadmintonWins(draft.badminton)
+          : cat === 'tenis_meja'
+          ? deriveTTWins(draft.tableTennis)
+          : null;
+
+      const finalScoreA = toNumOrNull(draft.scoreA) ?? (derived ? derived.a : null);
+      const finalScoreB = toNumOrNull(draft.scoreB) ?? (derived ? derived.b : null);
+
+      await onUpdateMatch(m.id, {
+        scoreA: finalScoreA,
+        scoreB: finalScoreB,
+        setScores,
+        badmintonScores,
+        tableTennisPartai,
+        goalScorers,
+        status: draft.status,
+      });
+      setSavedMatchId(m.id);
+      window.setTimeout(() => setSavedMatchId((prev) => (prev === m.id ? null : prev)), 2000);
+    } catch (err) {
+      setMatchError(err instanceof Error ? err.message : 'Gagal memperbarui skor.');
+    }
+  }
+
+  async function handleAuthSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthError(null);
+
+    const trimmedUser = loginUsername.trim();
+    if (!trimmedUser) {
+      setAuthError('Username wajib diisi.');
+      return;
+    }
+    if (!loginPassword) {
+      setAuthError('Password wajib diisi.');
+      return;
+    }
+    if (needsSetup) {
+      if (trimmedUser.length < 3) {
+        setAuthError('Username minimal 3 karakter.');
+        return;
+      }
+      if (loginPassword.length < 6) {
+        setAuthError('Password minimal 6 karakter.');
+        return;
+      }
+      if (loginPassword !== confirmPassword) {
+        setAuthError('Konfirmasi password tidak cocok.');
+        return;
+      }
+    }
+
+    setAuthBusy(true);
+    try {
+      const endpoint = needsSetup ? '/api/admin/setup' : '/api/admin/login';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: trimmedUser,
+          password: loginPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Gagal autentikasi admin.');
+      }
+      setNeedsSetup(false);
+      setLoginPassword('');
+      setConfirmPassword('');
+      onLoginSuccess(data.token, data.username);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Gagal masuk ke menu Admin.');
+    } finally {
+      setAuthBusy(false);
+    }
   }
 
   async function handleAdminUpload(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
+    if (!adminToken) {
+      setUploadError('Sesi admin berakhir. Silakan login kembali.');
+      return;
+    }
     setUploading(true);
     setUploadError(null);
     setUploadNotice(null);
@@ -191,10 +490,16 @@ export default function AdminModal({
 
       const res = await fetch('/api/files', {
         method: 'POST',
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+        },
         body: formData,
       });
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 401) {
+          await onLogout();
+        }
         throw new Error(data.error || 'Gagal mengunggah berkas.');
       }
 
@@ -211,6 +516,19 @@ export default function AdminModal({
     }
   }
 
+  const scoreLabelA =
+    sportCat === 'voli'
+      ? 'Set Menang A'
+      : sportCat === 'badminton' || sportCat === 'tenis_meja'
+      ? 'Partai Menang A'
+      : 'Skor A';
+  const scoreLabelB =
+    sportCat === 'voli'
+      ? 'Set Menang B'
+      : sportCat === 'badminton' || sportCat === 'tenis_meja'
+      ? 'Partai Menang B'
+      : 'Skor B';
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6"
@@ -220,66 +538,197 @@ export default function AdminModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#121826] shadow-2xl"
+        className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#121826] shadow-2xl ${
+          adminToken ? 'max-w-4xl' : 'max-w-md'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3.5 sm:px-6">
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              <Shield className="h-4 w-4" aria-hidden="true" />
+              {adminToken ? (
+                <Shield className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Lock className="h-4 w-4" aria-hidden="true" />
+              )}
             </div>
             <div className="min-w-0">
               <h2 className="truncate font-display text-lg font-bold text-white">
-                Panel Admin Panitia
+                {adminToken ? 'Panel Admin Panitia' : 'Akses Admin Panitia'}
               </h2>
               <p className="text-xs text-slate-400 truncate">
-                Input jadwal &amp; hasil pertandingan serta unggah file otomatis
+                {adminToken
+                  ? `Masuk sebagai ${adminUsername || 'admin'} · Input hasil & kelola file`
+                  : 'Masukkan username dan password untuk mengakses menu input & unggah'}
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup Panel Admin"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {adminToken && (
+              <button
+                type="button"
+                onClick={() => void onLogout()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 cursor-pointer min-h-[38px]"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Keluar</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup Panel Admin"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
-        {/* Mode Tabs */}
-        <div className="flex items-center gap-2 border-b border-white/10 bg-[#0D1320] px-4 py-2.5 sm:px-6 overflow-x-auto no-scrollbar">
-          <button
-            type="button"
-            onClick={() => setTab('matches')}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[40px] ${
-              tab === 'matches'
-                ? 'bg-emerald-500 text-slate-950'
-                : 'border border-white/10 bg-[#121826] text-slate-300 hover:text-white'
-            }`}
-          >
-            <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-            <span>Input Jadwal &amp; Hasil</span>
-          </button>
+        {!adminToken ? (
+          /* Login / First-Run Setup Form */
+          <form onSubmit={handleAuthSubmit} className="bg-[#090D16] p-5 sm:p-6 space-y-4">
+            {authStatusLoading ? (
+              <p className="py-6 text-center text-sm text-slate-400">
+                Memeriksa status akses admin...
+              </p>
+            ) : (
+              <>
+                <div className="rounded-xl border border-emerald-500/20 bg-[#121826] p-3.5 text-xs text-slate-300 leading-relaxed">
+                  {needsSetup ? (
+                    <div className="flex items-start gap-2.5">
+                      <UserCheck className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                      <div>
+                        <p className="font-semibold text-white">Aktivasi Akun Admin Pertama Kali</p>
+                        <p className="mt-1 text-slate-400">
+                          Buat username dan password panitia. Setelah disimpan, seluruh menu input
+                          hasil pertandingan dan unggah berkas hanya dapat diakses dengan akun ini.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-slate-300">
+                      Hanya panitia resmi dengan username dan password yang dapat menambah atau
+                      mengubah jadwal, skor pertandingan, serta mengunggah berkas.
+                    </p>
+                  )}
+                </div>
 
-          <button
-            type="button"
-            onClick={() => setTab('upload')}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[40px] ${
-              tab === 'upload'
-                ? 'bg-emerald-500 text-slate-950'
-                : 'border border-white/10 bg-[#121826] text-slate-300 hover:text-white'
-            }`}
-          >
-            <UploadCloud className="h-4 w-4" aria-hidden="true" />
-            <span>Unggah &amp; Kelola File</span>
-          </button>
-        </div>
+                <div>
+                  <label htmlFor="admin-username" className="block text-xs font-medium text-slate-300 mb-1">
+                    Username Admin
+                  </label>
+                  <input
+                    id="admin-username"
+                    type="text"
+                    autoComplete="username"
+                    value={loginUsername}
+                    onChange={(e) => setLoginUsername(e.target.value)}
+                    placeholder="Masukkan username"
+                    className="w-full rounded-lg border border-white/15 bg-[#121826] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none min-h-[42px]"
+                  />
+                </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto bg-[#090D16] p-4 sm:p-6 space-y-6">
+                <div>
+                  <label htmlFor="admin-password" className="block text-xs font-medium text-slate-300 mb-1">
+                    Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="admin-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete={needsSetup ? 'new-password' : 'current-password'}
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder={needsSetup ? 'Minimal 6 karakter' : 'Masukkan password'}
+                      className="w-full rounded-lg border border-white/15 bg-[#121826] pl-3.5 pr-10 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none min-h-[42px]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {needsSetup && (
+                  <div>
+                    <label htmlFor="admin-confirm-password" className="block text-xs font-medium text-slate-300 mb-1">
+                      Konfirmasi Password
+                    </label>
+                    <input
+                      id="admin-confirm-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Ulangi password"
+                      className="w-full rounded-lg border border-white/15 bg-[#121826] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none min-h-[42px]"
+                    />
+                  </div>
+                )}
+
+                {authError && (
+                  <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                    {authError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer min-h-[44px] disabled:opacity-60"
+                >
+                  <Lock className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    {authBusy
+                      ? 'Memproses...'
+                      : needsSetup
+                      ? 'Simpan & Masuk ke Admin'
+                      : 'Masuk Panel Admin'}
+                  </span>
+                </button>
+              </>
+            )}
+          </form>
+        ) : (
+          <>
+            {/* Mode Tabs */}
+            <div className="flex items-center gap-2 border-b border-white/10 bg-[#0D1320] px-4 py-2.5 sm:px-6 overflow-x-auto no-scrollbar">
+              <button
+                type="button"
+                onClick={() => setTab('matches')}
+                className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[40px] ${
+                  tab === 'matches'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'border border-white/10 bg-[#121826] text-slate-300 hover:text-white'
+                }`}
+              >
+                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                <span>Input Jadwal &amp; Hasil</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTab('upload')}
+                className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[40px] ${
+                  tab === 'upload'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'border border-white/10 bg-[#121826] text-slate-300 hover:text-white'
+                }`}
+              >
+                <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                <span>Unggah &amp; Kelola File</span>
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto bg-[#090D16] p-4 sm:p-6 space-y-6">
           {tab === 'matches' ? (
             <>
               {/* Add New Match Form */}
@@ -365,7 +814,7 @@ export default function AdminModal({
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs text-slate-400 mb-1">Skor A</label>
+                      <label className="block text-xs text-slate-400 mb-1">{scoreLabelA}</label>
                       <input
                         type="number"
                         min={0}
@@ -376,7 +825,7 @@ export default function AdminModal({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-slate-400 mb-1">Skor B</label>
+                      <label className="block text-xs text-slate-400 mb-1">{scoreLabelB}</label>
                       <input
                         type="number"
                         min={0}
@@ -387,7 +836,24 @@ export default function AdminModal({
                       />
                     </div>
                   </div>
+                </div>
 
+                {/* Sport-Specific Inputs (Voli, Bulu Tangkis, Tenis Meja, Futsal Anak) */}
+                <MatchDetailInputs
+                  sportBranch={sportBranch}
+                  teamA={teamA}
+                  teamB={teamB}
+                  volley={volleyDraft}
+                  onChangeVolley={handleNewVolleyChange}
+                  badminton={badmintonDraft}
+                  onChangeBadminton={handleNewBadmintonChange}
+                  tableTennis={ttDraft}
+                  onChangeTableTennis={handleNewTTChange}
+                  goalScorers={goalScorersDraft}
+                  onChangeGoalScorers={handleNewGoalScorersChange}
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs text-slate-400 mb-1">Tanggal</label>
                     <input
@@ -419,6 +885,12 @@ export default function AdminModal({
                   </div>
                 </div>
 
+                {matchError && (
+                  <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                    {matchError}
+                  </p>
+                )}
+
                 {matchNotice && (
                   <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
                     <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
@@ -446,106 +918,173 @@ export default function AdminModal({
 
                 <div className="space-y-3">
                   {matches.map((m) => {
-                    const draft = edits[m.id] || {
-                      scoreA: m.scoreA === null ? '' : String(m.scoreA),
-                      scoreB: m.scoreB === null ? '' : String(m.scoreB),
-                      status: m.status,
-                    };
+                    const draft = edits[m.id] || buildEditFromMatch(m);
                     const isSaved = savedMatchId === m.id;
+                    const cat = getSportCategory(m.sportBranch);
+
                     return (
                       <div
                         key={m.id}
-                        className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#090D16] p-3.5"
+                        className="rounded-xl border border-white/10 bg-[#090D16] p-3.5 space-y-3"
                       >
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium text-emerald-400">
-                            {m.sportBranch} · {m.round}
-                          </p>
-                          <p className="mt-0.5 font-display text-sm sm:text-base font-bold text-white">
-                            {m.teamA} vs {m.teamB}
-                          </p>
-                          <p className="text-xs text-slate-400">
-                            {m.dateLabel} · {m.timeLabel} · {m.venue}
-                          </p>
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-emerald-400">
+                              {m.sportBranch} · {m.round}
+                            </p>
+                            <p className="mt-0.5 font-display text-sm sm:text-base font-bold text-white">
+                              {m.teamA} vs {m.teamB}
+                            </p>
+                            <p className="text-xs text-slate-400">
+                              {m.dateLabel} · {m.timeLabel} · {m.venue}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <input
+                              type="number"
+                              min={0}
+                              aria-label={`Skor ${m.teamA}`}
+                              value={draft.scoreA}
+                              onChange={(e) =>
+                                setEdits((prev) => ({
+                                  ...prev,
+                                  [m.id]: { ...draft, scoreA: e.target.value },
+                                }))
+                              }
+                              placeholder="A"
+                              className="w-14 rounded-lg border border-white/15 bg-[#121826] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[38px]"
+                            />
+                            <span className="text-slate-500 font-bold">:</span>
+                            <input
+                              type="number"
+                              min={0}
+                              aria-label={`Skor ${m.teamB}`}
+                              value={draft.scoreB}
+                              onChange={(e) =>
+                                setEdits((prev) => ({
+                                  ...prev,
+                                  [m.id]: { ...draft, scoreB: e.target.value },
+                                }))
+                              }
+                              placeholder="B"
+                              className="w-14 rounded-lg border border-white/15 bg-[#121826] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[38px]"
+                            />
+
+                            <select
+                              aria-label="Status pertandingan"
+                              value={draft.status}
+                              onChange={(e) =>
+                                setEdits((prev) => ({
+                                  ...prev,
+                                  [m.id]: {
+                                    ...draft,
+                                    status: e.target.value as 'terjadwal' | 'berlangsung' | 'selesai',
+                                  },
+                                }))
+                              }
+                              className="rounded-lg border border-white/15 bg-[#121826] px-2.5 py-1.5 text-xs text-white min-h-[38px]"
+                            >
+                              <option value="terjadwal">Terjadwal</option>
+                              <option value="berlangsung">Berlangsung</option>
+                              <option value="selesai">Selesai</option>
+                            </select>
+
+                            <button
+                              type="button"
+                              onClick={() => void handleSaveInlineMatch(m)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 cursor-pointer min-h-[38px]"
+                            >
+                              {isSaved ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>Tersimpan</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>Update</span>
+                                </>
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void onDeleteMatch(m.id)}
+                              aria-label={`Hapus pertandingan ${m.teamA} vs ${m.teamB}`}
+                              className="inline-flex items-center justify-center rounded-lg border border-rose-500/20 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20 cursor-pointer min-h-[38px] min-w-[38px]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <input
-                            type="number"
-                            min={0}
-                            aria-label={`Skor ${m.teamA}`}
-                            value={draft.scoreA}
-                            onChange={(e) =>
-                              setEdits((prev) => ({
-                                ...prev,
-                                [m.id]: { ...draft, scoreA: e.target.value },
-                              }))
-                            }
-                            placeholder="A"
-                            className="w-14 rounded-lg border border-white/15 bg-[#121826] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[38px]"
-                          />
-                          <span className="text-slate-500 font-bold">:</span>
-                          <input
-                            type="number"
-                            min={0}
-                            aria-label={`Skor ${m.teamB}`}
-                            value={draft.scoreB}
-                            onChange={(e) =>
-                              setEdits((prev) => ({
-                                ...prev,
-                                [m.id]: { ...draft, scoreB: e.target.value },
-                              }))
-                            }
-                            placeholder="B"
-                            className="w-14 rounded-lg border border-white/15 bg-[#121826] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[38px]"
-                          />
-
-                          <select
-                            aria-label="Status pertandingan"
-                            value={draft.status}
-                            onChange={(e) =>
+                        {cat !== 'other' && (
+                          <MatchDetailInputs
+                            compact
+                            sportBranch={m.sportBranch}
+                            teamA={m.teamA}
+                            teamB={m.teamB}
+                            volley={draft.volley}
+                            onChangeVolley={(nextVolley) => {
+                              const d = deriveVolleyWins(nextVolley);
                               setEdits((prev) => ({
                                 ...prev,
                                 [m.id]: {
                                   ...draft,
-                                  status: e.target.value as 'terjadwal' | 'berlangsung' | 'selesai',
+                                  volley: nextVolley,
+                                  scoreA: d ? String(d.a) : draft.scoreA,
+                                  scoreB: d ? String(d.b) : draft.scoreB,
                                 },
-                              }))
-                            }
-                            className="rounded-lg border border-white/15 bg-[#121826] px-2.5 py-1.5 text-xs text-white min-h-[38px]"
-                          >
-                            <option value="terjadwal">Terjadwal</option>
-                            <option value="berlangsung">Berlangsung</option>
-                            <option value="selesai">Selesai</option>
-                          </select>
-
-                          <button
-                            type="button"
-                            onClick={() => void handleSaveInlineMatch(m.id)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 cursor-pointer min-h-[38px]"
-                          >
-                            {isSaved ? (
-                              <>
-                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Tersimpan</span>
-                              </>
-                            ) : (
-                              <>
-                                <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Update</span>
-                              </>
-                            )}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => void onDeleteMatch(m.id)}
-                            aria-label={`Hapus pertandingan ${m.teamA} vs ${m.teamB}`}
-                            className="inline-flex items-center justify-center rounded-lg border border-rose-500/20 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20 cursor-pointer min-h-[38px] min-w-[38px]"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
+                              }));
+                            }}
+                            badminton={draft.badminton}
+                            onChangeBadminton={(nextBadminton) => {
+                              const d = deriveBadmintonWins(nextBadminton);
+                              setEdits((prev) => ({
+                                ...prev,
+                                [m.id]: {
+                                  ...draft,
+                                  badminton: nextBadminton,
+                                  scoreA: d ? String(d.a) : draft.scoreA,
+                                  scoreB: d ? String(d.b) : draft.scoreB,
+                                },
+                              }));
+                            }}
+                            tableTennis={draft.tableTennis}
+                            onChangeTableTennis={(nextTT) => {
+                              const d = deriveTTWins(nextTT);
+                              setEdits((prev) => ({
+                                ...prev,
+                                [m.id]: {
+                                  ...draft,
+                                  tableTennis: nextTT,
+                                  scoreA: d ? String(d.a) : draft.scoreA,
+                                  scoreB: d ? String(d.b) : draft.scoreB,
+                                },
+                              }));
+                            }}
+                            goalScorers={draft.goalScorers}
+                            onChangeGoalScorers={(nextScorers) => {
+                              let a = 0;
+                              let b = 0;
+                              for (const row of nextScorers) {
+                                const g = Math.max(1, Number(row.goals) || 1);
+                                if (row.team === 'A') a += g;
+                                else b += g;
+                              }
+                              setEdits((prev) => ({
+                                ...prev,
+                                [m.id]: {
+                                  ...draft,
+                                  goalScorers: nextScorers,
+                                  scoreA: nextScorers.length > 0 ? String(a) : draft.scoreA,
+                                  scoreB: nextScorers.length > 0 ? String(b) : draft.scoreB,
+                                },
+                              }));
+                            }}
+                          />
+                        )}
                       </div>
                     );
                   })}
@@ -731,7 +1270,9 @@ export default function AdminModal({
               </div>
             </>
           )}
-        </div>
+          </div>
+          </>
+        )}
       </div>
     </div>
   );

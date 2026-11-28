@@ -35,6 +35,49 @@ interface CommentRecord {
   createdAt: string;
 }
 
+interface SetScores {
+  set1A: number | null;
+  set1B: number | null;
+  set2A: number | null;
+  set2B: number | null;
+  set3A: number | null;
+  set3B: number | null;
+}
+
+interface BadmintonScores {
+  ganda1A: number | null;
+  ganda1B: number | null;
+  ganda1PlayerA?: string;
+  ganda1PlayerB?: string;
+  ganda2A: number | null;
+  ganda2B: number | null;
+  ganda2PlayerA?: string;
+  ganda2PlayerB?: string;
+  ganda3A: number | null;
+  ganda3B: number | null;
+  ganda3PlayerA?: string;
+  ganda3PlayerB?: string;
+}
+
+interface TableTennisSet {
+  a: number | null;
+  b: number | null;
+}
+
+interface TableTennisPartai {
+  label: 'Ganda 1' | 'Tunggal 1' | 'Ganda 2' | 'Tunggal 2' | 'Ganda 3';
+  playerA?: string;
+  playerB?: string;
+  sets: TableTennisSet[];
+}
+
+interface GoalScorer {
+  team: 'A' | 'B';
+  playerName: string;
+  goals: number;
+  minute?: string;
+}
+
 interface MatchRecord {
   id: string;
   sportBranch: string;
@@ -43,22 +86,139 @@ interface MatchRecord {
   teamB: string;
   scoreA: number | null;
   scoreB: number | null;
+  setScores?: SetScores;
+  badmintonScores?: BadmintonScores;
+  tableTennisPartai?: TableTennisPartai[];
+  goalScorers?: GoalScorer[];
   dateLabel: string;
   timeLabel: string;
   venue: string;
   status: 'terjadwal' | 'berlangsung' | 'selesai';
 }
 
+interface AdminCredential {
+  username: string;
+  passwordHash: string;
+  salt: string;
+  createdAt: string;
+}
+
 interface DbSchema {
   files: FileRecord[];
   comments: CommentRecord[];
   matches: MatchRecord[];
+  adminCredential?: AdminCredential;
 }
 
 const ROOT_DIR = process.cwd();
 const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
 const DATA_DIR = path.join(ROOT_DIR, 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
+
+const ADMIN_SESSION_SECRET =
+  process.env.ADMIN_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+const revokedTokenIds = new Set<string>();
+
+function isEnvAdminConfigured(): boolean {
+  return Boolean(process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.trim().length > 0);
+}
+
+function sha256Buffer(value: string): Buffer {
+  return crypto.createHash('sha256').update(value, 'utf-8').digest();
+}
+
+function verifyConstantTimeString(a: string, b: string): boolean {
+  return crypto.timingSafeEqual(sha256Buffer(a), sha256Buffer(b));
+}
+
+function hashPassword(password: string, salt: string): string {
+  return crypto.scryptSync(password, salt, 64).toString('hex');
+}
+
+function verifyPasswordHash(password: string, salt: string, storedHex: string): boolean {
+  try {
+    const derived = Buffer.from(hashPassword(password, salt), 'hex');
+    const stored = Buffer.from(storedHex, 'hex');
+    if (derived.length !== stored.length) return false;
+    return crypto.timingSafeEqual(derived, stored);
+  } catch {
+    return false;
+  }
+}
+
+function createAdminToken(username: string): { token: string; expiresAt: number } {
+  const expiresAt = Date.now() + TOKEN_TTL_MS;
+  const payload = {
+    u: username,
+    exp: expiresAt,
+    jti: crypto.randomBytes(12).toString('hex'),
+  };
+  const encodedPayload = Buffer.from(JSON.stringify(payload), 'utf-8').toString('base64url');
+  const signature = crypto
+    .createHmac('sha256', ADMIN_SESSION_SECRET)
+    .update(encodedPayload)
+    .digest('base64url');
+  return {
+    token: `${encodedPayload}.${signature}`,
+    expiresAt,
+  };
+}
+
+function verifyAdminToken(req: express.Request): { username: string; jti: string } | null {
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+    return null;
+  }
+  const token = authHeader.slice(7).trim();
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+
+  const [encodedPayload, providedSig] = parts;
+  if (!encodedPayload || !providedSig) return null;
+
+  const expectedSig = crypto
+    .createHmac('sha256', ADMIN_SESSION_SECRET)
+    .update(encodedPayload)
+    .digest('base64url');
+
+  const bufA = sha256Buffer(providedSig);
+  const bufB = sha256Buffer(expectedSig);
+  if (!crypto.timingSafeEqual(bufA, bufB)) return null;
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(encodedPayload, 'base64url').toString('utf-8')
+    ) as { u?: unknown; exp?: unknown; jti?: unknown };
+    if (
+      typeof parsed.u !== 'string' ||
+      typeof parsed.exp !== 'number' ||
+      typeof parsed.jti !== 'string'
+    ) {
+      return null;
+    }
+    if (parsed.exp <= Date.now()) return null;
+    if (revokedTokenIds.has(parsed.jti)) return null;
+    return { username: parsed.u, jti: parsed.jti };
+  } catch {
+    return null;
+  }
+}
+
+function requireAdmin(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+): void {
+  const session = verifyAdminToken(req);
+  if (!session) {
+    res.status(401).json({
+      error: 'Akses ditolak. Silakan masuk sebagai Admin terlebih dahulu.',
+    });
+    return;
+  }
+  next();
+}
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -352,6 +512,13 @@ function readDb(): DbSchema {
       files: Array.isArray(parsed.files) ? parsed.files : [],
       comments: Array.isArray(parsed.comments) ? parsed.comments : [],
       matches: Array.isArray(parsed.matches) ? parsed.matches : [],
+      adminCredential:
+        parsed.adminCredential &&
+        typeof parsed.adminCredential.username === 'string' &&
+        typeof parsed.adminCredential.passwordHash === 'string' &&
+        typeof parsed.adminCredential.salt === 'string'
+          ? parsed.adminCredential
+          : undefined,
     };
   } catch {
     const fallback = createInitialDb();
@@ -484,11 +651,121 @@ async function startServer(): Promise<void> {
   // Ensure initial DB & sync on boot
   syncDiskUploadsToDb();
 
+  // Admin Authentication Endpoints
+  app.get('/api/admin/status', (req, res) => {
+    const db = readDb();
+    const envConfigured = isEnvAdminConfigured();
+    const session = verifyAdminToken(req);
+    res.json({
+      needsSetup: !envConfigured && !db.adminCredential,
+      envConfigured,
+      authenticated: Boolean(session),
+      username: session?.username || null,
+    });
+  });
+
+  app.post('/api/admin/setup', (req, res) => {
+    if (isEnvAdminConfigured()) {
+      res.status(409).json({
+        error: 'Kredensial admin sudah diatur oleh sistem. Silakan langsung login.',
+      });
+      return;
+    }
+    const db = readDb();
+    if (db.adminCredential) {
+      res.status(409).json({
+        error: 'Akun admin sudah terdaftar. Silakan login menggunakan username dan password.',
+      });
+      return;
+    }
+
+    const username = String(req.body?.username || '').trim();
+    const password = String(req.body?.password || '');
+
+    if (username.length < 3 || username.length > 40) {
+      res.status(400).json({ error: 'Username harus 3–40 karakter.' });
+      return;
+    }
+    if (password.length < 6 || password.length > 100) {
+      res.status(400).json({ error: 'Password minimal 6 karakter.' });
+      return;
+    }
+
+    const salt = crypto.randomBytes(16).toString('hex');
+    const passwordHash = hashPassword(password, salt);
+    db.adminCredential = {
+      username,
+      passwordHash,
+      salt,
+      createdAt: new Date().toISOString(),
+    };
+    writeDb(db);
+
+    const { token, expiresAt } = createAdminToken(username);
+    res.status(201).json({ token, username, expiresAt });
+  });
+
+  app.post('/api/admin/login', (req, res) => {
+    const username = String(req.body?.username || '').trim();
+    const password = String(req.body?.password || '');
+
+    if (!username || !password) {
+      res.status(400).json({ error: 'Username dan password wajib diisi.' });
+      return;
+    }
+
+    if (isEnvAdminConfigured()) {
+      const expectedUser = (process.env.ADMIN_USERNAME || 'admin').trim();
+      const expectedPass = process.env.ADMIN_PASSWORD || '';
+      const validUser = verifyConstantTimeString(username, expectedUser);
+      const validPass = verifyConstantTimeString(password, expectedPass);
+      if (!validUser || !validPass) {
+        res.status(401).json({ error: 'Username atau password admin tidak sesuai.' });
+        return;
+      }
+      const { token, expiresAt } = createAdminToken(expectedUser);
+      res.json({ token, username: expectedUser, expiresAt });
+      return;
+    }
+
+    const db = readDb();
+    if (!db.adminCredential) {
+      res.status(400).json({
+        error: 'Akun admin belum diaktivasi. Silakan buat username dan password pertama kali.',
+      });
+      return;
+    }
+
+    const validUser = verifyConstantTimeString(username, db.adminCredential.username);
+    const validPass = verifyPasswordHash(
+      password,
+      db.adminCredential.salt,
+      db.adminCredential.passwordHash
+    );
+
+    if (!validUser || !validPass) {
+      res.status(401).json({ error: 'Username atau password admin tidak sesuai.' });
+      return;
+    }
+
+    const { token, expiresAt } = createAdminToken(db.adminCredential.username);
+    res.json({ token, username: db.adminCredential.username, expiresAt });
+  });
+
+  app.post('/api/admin/logout', (req, res) => {
+    const session = verifyAdminToken(req);
+    if (session) {
+      revokedTokenIds.add(session.jti);
+    }
+    res.json({ ok: true });
+  });
+
   // Serve uploaded files directly with inline preview or ?download=1 attachment
   app.get('/uploads/:filename', (req, res) => {
     const safeName = path.basename(req.params.filename);
-    const targetPath = path.join(UPLOADS_DIR, safeName);
-    if (!fs.existsSync(targetPath)) {
+    const baseDir = path.resolve(UPLOADS_DIR);
+    const targetPath = path.resolve(baseDir, safeName);
+    if (!targetPath.startsWith(baseDir + path.sep) || !fs.existsSync(targetPath)) {
       res.status(404).json({ error: 'File tidak ditemukan' });
       return;
     }
@@ -508,8 +785,8 @@ async function startServer(): Promise<void> {
     res.json({ files: db.files });
   });
 
-  // Upload one or multiple files
-  app.post('/api/files', upload.array('files', 20), (req, res) => {
+  // Upload one or multiple files (Admin only)
+  app.post('/api/files', requireAdmin, upload.array('files', 20), (req, res) => {
     const uploaded = (req.files as Express.Multer.File[] | undefined) || [];
     if (uploaded.length === 0) {
       res.status(400).json({ error: 'Pilih minimal satu file untuk diunggah.' });
@@ -590,8 +867,8 @@ async function startServer(): Promise<void> {
     res.status(201).json({ files: created });
   });
 
-  // Update file metadata (e.g., move category or set as active hero banner)
-  app.patch('/api/files/:id', (req, res) => {
+  // Update file metadata (Admin only)
+  app.patch('/api/files/:id', requireAdmin, (req, res) => {
     const db = syncDiskUploadsToDb();
     const target = db.files.find((f) => f.id === req.params.id);
     if (!target) {
@@ -625,8 +902,8 @@ async function startServer(): Promise<void> {
     res.json({ file: target });
   });
 
-  // Delete file
-  app.delete('/api/files/:id', (req, res) => {
+  // Delete file (Admin only)
+  app.delete('/api/files/:id', requireAdmin, (req, res) => {
     const db = syncDiskUploadsToDb();
     const index = db.files.findIndex((f) => f.id === req.params.id);
     if (index === -1) {
@@ -693,12 +970,187 @@ async function startServer(): Promise<void> {
   });
 
   // Matches endpoints
+  function parseNullableScore(val: unknown, maxVal?: number): number | null {
+    if (val === null || val === undefined || val === '') return null;
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < 0) return null;
+    const floored = Math.floor(n);
+    return typeof maxVal === 'number' ? Math.min(floored, maxVal) : floored;
+  }
+
+  function sanitizeSetScores(raw: unknown): SetScores | undefined {
+    if (!raw || typeof raw !== 'object') return undefined;
+    const obj = raw as Record<string, unknown>;
+    const setScores: SetScores = {
+      set1A: parseNullableScore(obj.set1A),
+      set1B: parseNullableScore(obj.set1B),
+      set2A: parseNullableScore(obj.set2A),
+      set2B: parseNullableScore(obj.set2B),
+      set3A: parseNullableScore(obj.set3A),
+      set3B: parseNullableScore(obj.set3B),
+    };
+    const hasAny = Object.values(setScores).some((v) => v !== null);
+    return hasAny ? setScores : undefined;
+  }
+
+  function sanitizePlayerName(val: unknown): string | undefined {
+    if (typeof val !== 'string') return undefined;
+    const trimmed = val.trim().slice(0, 80);
+    return trimmed ? trimmed : undefined;
+  }
+
+  function sanitizeBadmintonScores(raw: unknown): BadmintonScores | undefined {
+    if (!raw || typeof raw !== 'object') return undefined;
+    const obj = raw as Record<string, unknown>;
+    const g1PA = sanitizePlayerName(obj.ganda1PlayerA);
+    const g1PB = sanitizePlayerName(obj.ganda1PlayerB);
+    const g2PA = sanitizePlayerName(obj.ganda2PlayerA);
+    const g2PB = sanitizePlayerName(obj.ganda2PlayerB);
+    const g3PA = sanitizePlayerName(obj.ganda3PlayerA);
+    const g3PB = sanitizePlayerName(obj.ganda3PlayerB);
+    const scores: BadmintonScores = {
+      ganda1A: parseNullableScore(obj.ganda1A, 42),
+      ganda1B: parseNullableScore(obj.ganda1B, 42),
+      ...(g1PA ? { ganda1PlayerA: g1PA } : {}),
+      ...(g1PB ? { ganda1PlayerB: g1PB } : {}),
+      ganda2A: parseNullableScore(obj.ganda2A, 42),
+      ganda2B: parseNullableScore(obj.ganda2B, 42),
+      ...(g2PA ? { ganda2PlayerA: g2PA } : {}),
+      ...(g2PB ? { ganda2PlayerB: g2PB } : {}),
+      ganda3A: parseNullableScore(obj.ganda3A, 42),
+      ganda3B: parseNullableScore(obj.ganda3B, 42),
+      ...(g3PA ? { ganda3PlayerA: g3PA } : {}),
+      ...(g3PB ? { ganda3PlayerB: g3PB } : {}),
+    };
+    const hasAny = Object.values(scores).some((v) => v !== null && v !== undefined && v !== '');
+    return hasAny ? scores : undefined;
+  }
+
+  const TT_LABELS: ('Ganda 1' | 'Tunggal 1' | 'Ganda 2' | 'Tunggal 2' | 'Ganda 3')[] = [
+    'Ganda 1',
+    'Tunggal 1',
+    'Ganda 2',
+    'Tunggal 2',
+    'Ganda 3',
+  ];
+
+  function sanitizeTableTennisPartai(raw: unknown): TableTennisPartai[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    const result: TableTennisPartai[] = TT_LABELS.map((label, idx) => {
+      const candidate = raw[idx] as { playerA?: unknown; playerB?: unknown; sets?: unknown[] } | undefined;
+      const playerA = sanitizePlayerName(candidate?.playerA);
+      const playerB = sanitizePlayerName(candidate?.playerB);
+      const rawSets = Array.isArray(candidate?.sets) ? candidate.sets : [];
+      const sets: TableTennisSet[] = Array.from({ length: 5 }, (_, sIdx) => {
+        const s = rawSets[sIdx] as { a?: unknown; b?: unknown } | undefined;
+        return {
+          a: parseNullableScore(s?.a),
+          b: parseNullableScore(s?.b),
+        };
+      });
+      return {
+        label,
+        ...(playerA ? { playerA } : {}),
+        ...(playerB ? { playerB } : {}),
+        sets,
+      };
+    });
+    const hasAny = result.some(
+      (p) => Boolean(p.playerA || p.playerB) || p.sets.some((s) => s.a !== null || s.b !== null)
+    );
+    return hasAny ? result : undefined;
+  }
+
+  function sanitizeGoalScorers(raw: unknown): GoalScorer[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    const cleaned: GoalScorer[] = [];
+    for (const item of raw) {
+      if (!item || typeof item !== 'object') continue;
+      const obj = item as Record<string, unknown>;
+      const playerName = String(obj.playerName || '').trim().slice(0, 60);
+      if (!playerName) continue;
+      const team = obj.team === 'B' ? 'B' : 'A';
+      const goalsRaw = Number(obj.goals);
+      const goals = Number.isFinite(goalsRaw) && goalsRaw >= 1 ? Math.floor(goalsRaw) : 1;
+      const minute = typeof obj.minute === 'string' && obj.minute.trim()
+        ? obj.minute.trim().slice(0, 15)
+        : undefined;
+      cleaned.push({ team, playerName, goals, ...(minute ? { minute } : {}) });
+    }
+    return cleaned.length > 0 ? cleaned : undefined;
+  }
+
+  function computeSetsWon(setScores?: SetScores): { setsA: number; setsB: number } | null {
+    if (!setScores) return null;
+    let setsA = 0;
+    let setsB = 0;
+    let counted = 0;
+    const pairs: [number | null, number | null][] = [
+      [setScores.set1A, setScores.set1B],
+      [setScores.set2A, setScores.set2B],
+      [setScores.set3A, setScores.set3B],
+    ];
+    for (const [a, b] of pairs) {
+      if (a !== null && b !== null && (a > 0 || b > 0)) {
+        counted += 1;
+        if (a > b) setsA += 1;
+        else if (b > a) setsB += 1;
+      }
+    }
+    return counted > 0 ? { setsA, setsB } : null;
+  }
+
+  function computeBadmintonWins(scores?: BadmintonScores): { a: number; b: number } | null {
+    if (!scores) return null;
+    let a = 0;
+    let b = 0;
+    let counted = 0;
+    const pairs: [number | null, number | null][] = [
+      [scores.ganda1A, scores.ganda1B],
+      [scores.ganda2A, scores.ganda2B],
+      [scores.ganda3A, scores.ganda3B],
+    ];
+    for (const [pa, pb] of pairs) {
+      if (pa !== null && pb !== null && (pa > 0 || pb > 0)) {
+        counted += 1;
+        if (pa > pb) a += 1;
+        else if (pb > pa) b += 1;
+      }
+    }
+    return counted > 0 ? { a, b } : null;
+  }
+
+  function computeTableTennisWins(partaiList?: TableTennisPartai[]): { a: number; b: number } | null {
+    if (!partaiList) return null;
+    let a = 0;
+    let b = 0;
+    let counted = 0;
+    for (const p of partaiList) {
+      let setsA = 0;
+      let setsB = 0;
+      let setCount = 0;
+      for (const s of p.sets) {
+        if (s.a !== null && s.b !== null && (s.a > 0 || s.b > 0)) {
+          setCount += 1;
+          if (s.a > s.b) setsA += 1;
+          else if (s.b > s.a) setsB += 1;
+        }
+      }
+      if (setCount > 0) {
+        counted += 1;
+        if (setsA > setsB) a += 1;
+        else if (setsB > setsA) b += 1;
+      }
+    }
+    return counted > 0 ? { a, b } : null;
+  }
+
   app.get('/api/matches', (_req, res) => {
     const db = readDb();
     res.json({ matches: db.matches });
   });
 
-  app.post('/api/matches', (req, res) => {
+  app.post('/api/matches', requireAdmin, (req, res) => {
     const sportBranch = String(req.body?.sportBranch || '').trim();
     const round = String(req.body?.round || '').trim();
     const teamA = String(req.body?.teamA || '').trim();
@@ -714,21 +1166,49 @@ async function startServer(): Promise<void> {
 
     const db = readDb();
     const statusVal = req.body?.status;
+    const setScores = sanitizeSetScores(req.body?.setScores);
+    const badmintonScores = sanitizeBadmintonScores(req.body?.badmintonScores);
+    const tableTennisPartai = sanitizeTableTennisPartai(req.body?.tableTennisPartai);
+    const goalScorers = sanitizeGoalScorers(req.body?.goalScorers);
+
+    const derivedSets = computeSetsWon(setScores);
+    const derivedBadminton = computeBadmintonWins(badmintonScores);
+    const derivedTT = computeTableTennisWins(tableTennisPartai);
+
+    let scoreA = parseNullableScore(req.body?.scoreA);
+    let scoreB = parseNullableScore(req.body?.scoreB);
+    if (scoreA === null && scoreB === null) {
+      if (derivedSets) {
+        scoreA = derivedSets.setsA;
+        scoreB = derivedSets.setsB;
+      } else if (derivedBadminton) {
+        scoreA = derivedBadminton.a;
+        scoreB = derivedBadminton.b;
+      } else if (derivedTT) {
+        scoreA = derivedTT.a;
+        scoreB = derivedTT.b;
+      }
+    }
+
     const item: MatchRecord = {
       id: crypto.randomUUID(),
       sportBranch,
       round: round || 'Penyisihan',
       teamA,
       teamB,
-      scoreA: typeof req.body?.scoreA === 'number' ? req.body.scoreA : null,
-      scoreB: typeof req.body?.scoreB === 'number' ? req.body.scoreB : null,
+      scoreA,
+      scoreB,
+      ...(setScores ? { setScores } : {}),
+      ...(badmintonScores ? { badmintonScores } : {}),
+      ...(tableTennisPartai ? { tableTennisPartai } : {}),
+      ...(goalScorers ? { goalScorers } : {}),
       dateLabel: dateLabel || 'Jadwal Menyusul',
       timeLabel: timeLabel || '-',
       venue: venue || 'Komplek Olahraga RW 017',
       status:
         statusVal === 'terjadwal' || statusVal === 'berlangsung' || statusVal === 'selesai'
           ? statusVal
-          : typeof req.body?.scoreA === 'number' && typeof req.body?.scoreB === 'number'
+          : scoreA !== null && scoreB !== null
           ? 'selesai'
           : 'terjadwal',
     };
@@ -737,7 +1217,7 @@ async function startServer(): Promise<void> {
     res.status(201).json({ match: item });
   });
 
-  app.patch('/api/matches/:id', (req, res) => {
+  app.patch('/api/matches/:id', requireAdmin, (req, res) => {
     const db = readDb();
     const match = db.matches.find((m) => m.id === req.params.id);
     if (!match) {
@@ -755,6 +1235,10 @@ async function startServer(): Promise<void> {
       venue,
       scoreA,
       scoreB,
+      setScores,
+      badmintonScores,
+      tableTennisPartai,
+      goalScorers,
       status,
     } = req.body || {};
 
@@ -765,8 +1249,59 @@ async function startServer(): Promise<void> {
     if (typeof dateLabel === 'string' && dateLabel.trim()) match.dateLabel = dateLabel.trim();
     if (typeof timeLabel === 'string' && timeLabel.trim()) match.timeLabel = timeLabel.trim();
     if (typeof venue === 'string' && venue.trim()) match.venue = venue.trim();
-    if (scoreA === null || typeof scoreA === 'number') match.scoreA = scoreA;
-    if (scoreB === null || typeof scoreB === 'number') match.scoreB = scoreB;
+
+    if (setScores !== undefined) {
+      const cleaned = sanitizeSetScores(setScores);
+      if (cleaned) match.setScores = cleaned;
+      else delete match.setScores;
+    }
+
+    if (badmintonScores !== undefined) {
+      const cleaned = sanitizeBadmintonScores(badmintonScores);
+      if (cleaned) match.badmintonScores = cleaned;
+      else delete match.badmintonScores;
+    }
+
+    if (tableTennisPartai !== undefined) {
+      const cleaned = sanitizeTableTennisPartai(tableTennisPartai);
+      if (cleaned) match.tableTennisPartai = cleaned;
+      else delete match.tableTennisPartai;
+    }
+
+    if (goalScorers !== undefined) {
+      const cleaned = sanitizeGoalScorers(goalScorers);
+      if (cleaned) match.goalScorers = cleaned;
+      else delete match.goalScorers;
+    }
+
+    if (scoreA === null) {
+      match.scoreA = null;
+    } else if (scoreA !== undefined) {
+      match.scoreA = parseNullableScore(scoreA);
+    }
+
+    if (scoreB === null) {
+      match.scoreB = null;
+    } else if (scoreB !== undefined) {
+      match.scoreB = parseNullableScore(scoreB);
+    }
+
+    if (match.scoreA === null && match.scoreB === null) {
+      const derivedSets = computeSetsWon(match.setScores);
+      const derivedBadminton = computeBadmintonWins(match.badmintonScores);
+      const derivedTT = computeTableTennisWins(match.tableTennisPartai);
+      if (derivedSets) {
+        match.scoreA = derivedSets.setsA;
+        match.scoreB = derivedSets.setsB;
+      } else if (derivedBadminton) {
+        match.scoreA = derivedBadminton.a;
+        match.scoreB = derivedBadminton.b;
+      } else if (derivedTT) {
+        match.scoreA = derivedTT.a;
+        match.scoreB = derivedTT.b;
+      }
+    }
+
     if (status === 'terjadwal' || status === 'berlangsung' || status === 'selesai') {
       match.status = status;
     }
@@ -775,7 +1310,7 @@ async function startServer(): Promise<void> {
     res.json({ match });
   });
 
-  app.delete('/api/matches/:id', (req, res) => {
+  app.delete('/api/matches/:id', requireAdmin, (req, res) => {
     const db = readDb();
     const idx = db.matches.findIndex((m) => m.id === req.params.id);
     if (idx === -1) {
