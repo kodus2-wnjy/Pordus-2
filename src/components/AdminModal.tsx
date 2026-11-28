@@ -226,7 +226,15 @@ export default function AdminModal({
     setAuthStatusLoading(true);
     try {
       const r = await fetch('/api/admin/status', { cache: 'no-store' });
-      const data = r.ok ? await r.json() : null;
+      if (!r.ok) {
+        if (r.status === 404) {
+          setAuthError(
+            'Layanan autentikasi server tidak ditemukan (HTTP 404). Pastikan aplikasi dijalankan dengan server penuh (npm run dev / npm start), bukan pratinjau statis.'
+          );
+        }
+        return;
+      }
+      const data = await r.json();
       if (data && typeof data.needsSetup === 'boolean') {
         setNeedsSetup(data.needsSetup);
         setEnvConfigured(Boolean(data.envConfigured));
@@ -474,6 +482,11 @@ export default function AdminModal({
       if (!res.ok || !data.token || !data.username) {
         if (res.status === 409 || res.status === 400) {
           void refreshAuthStatus();
+        }
+        if (res.status === 404 && !data.error) {
+          throw new Error(
+            'Endpoint autentikasi admin tidak ditemukan (HTTP 404). Pastikan server backend aktif.'
+          );
         }
         throw new Error(data.error || `Gagal autentikasi admin (HTTP ${res.status}).`);
       }

@@ -4,7 +4,6 @@ import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
 import crypto from 'crypto';
-import { createServer as createViteServer } from 'vite';
 
 type FileCategory = 'galeri' | 'peserta' | 'peraturan' | 'jadwal' | 'hero';
 type MediaKind = 'image' | 'pdf' | 'video' | 'spreadsheet' | 'document';
@@ -687,10 +686,15 @@ const upload = multer({
 
 async function startServer(): Promise<void> {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '5mb' }));
 
   // Ensure initial DB & sync on boot
   syncDiskUploadsToDb();
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true });
+  });
 
   // Admin Authentication Endpoints
   app.use('/api/admin', (_req, res, next) => {
@@ -1381,7 +1385,12 @@ async function startServer(): Promise<void> {
     res.status(400).json({ error: err.message || 'Gagal memproses permintaan.' });
   });
 
+  app.use('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'Endpoint API tidak ditemukan.' });
+  });
+
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -1389,9 +1398,6 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   } else {
     const distDir = path.join(ROOT_DIR, 'dist');
-    app.use('/api/*', (_req, res) => {
-      res.status(404).json({ error: 'Endpoint API tidak ditemukan.' });
-    });
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
