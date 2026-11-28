@@ -4,15 +4,11 @@ import {
   Check,
   CheckCircle2,
   Eye,
-  EyeOff,
-  Lock,
-  LogOut,
   Save,
   Shield,
   Star,
   Trash2,
   UploadCloud,
-  UserCheck,
   X,
 } from 'lucide-react';
 import {
@@ -62,10 +58,6 @@ interface InlineMatchEdit {
 interface AdminModalProps {
   open: boolean;
   initialTab: AdminTab;
-  adminToken: string | null;
-  adminUsername: string | null;
-  onLoginSuccess: (token: string, username: string) => void;
-  onLogout: () => Promise<void>;
   files: FileRecord[];
   matches: MatchRecord[];
   onClose: () => void;
@@ -160,10 +152,6 @@ function buildEditFromMatch(m: MatchRecord): InlineMatchEdit {
 export default function AdminModal({
   open,
   initialTab,
-  adminToken,
-  adminUsername,
-  onLoginSuccess,
-  onLogout,
   files,
   matches,
   onClose,
@@ -176,18 +164,6 @@ export default function AdminModal({
   onPreviewFile,
 }: AdminModalProps) {
   const [tab, setTab] = useState<AdminTab>(initialTab);
-
-  // Auth gate state
-  const [authStatusLoading, setAuthStatusLoading] = useState(false);
-  const [needsSetup, setNeedsSetup] = useState(false);
-  const [envConfigured, setEnvConfigured] = useState(false);
-  const [hasCustomUsername, setHasCustomUsername] = useState(false);
-  const [loginUsername, setLoginUsername] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
 
   // New match form state
   const [sportBranch, setSportBranch] = useState<string>(SPORT_BRANCHES[0]);
@@ -222,46 +198,6 @@ export default function AdminModal({
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  async function refreshAuthStatus() {
-    setAuthStatusLoading(true);
-    try {
-      const r = await fetch('/api/admin/status', {
-        cache: 'no-store',
-        credentials: 'same-origin',
-      });
-      const contentType = r.headers.get('content-type') || '';
-      if (!r.ok) {
-        if (r.status === 404) {
-          setAuthError(
-            'Layanan autentikasi server tidak ditemukan (HTTP 404). Pastikan aplikasi dijalankan dengan server penuh (npm run dev / npm start), bukan pratinjau statis.'
-          );
-        } else {
-          setAuthError(`Gagal memeriksa status admin (HTTP ${r.status}).`);
-        }
-        return;
-      }
-      if (!contentType.includes('application/json')) {
-        setAuthError(
-          'Sesi pratinjau perlu dimuat ulang. Silakan refresh halaman browser lalu coba masuk kembali.'
-        );
-        return;
-      }
-      const data = await r.json();
-      if (data && typeof data.needsSetup === 'boolean') {
-        setNeedsSetup(data.needsSetup);
-        setEnvConfigured(Boolean(data.envConfigured));
-        setHasCustomUsername(Boolean(data.hasCustomUsername));
-        if (data.envConfigured && !data.hasCustomUsername) {
-          setLoginUsername((prev) => prev || 'admin');
-        }
-      }
-    } catch {
-      setAuthError('Tidak dapat terhubung ke server autentikasi. Periksa koneksi lalu coba lagi.');
-    } finally {
-      setAuthStatusLoading(false);
-    }
-  }
-
   useEffect(() => {
     if (open) {
       setTab(initialTab);
@@ -269,13 +205,8 @@ export default function AdminModal({
       setMatchError(null);
       setUploadNotice(null);
       setUploadError(null);
-      setAuthError(null);
-
-      if (!adminToken) {
-        void refreshAuthStatus();
-      }
     }
-  }, [open, initialTab, adminToken]);
+  }, [open, initialTab]);
 
   useEffect(() => {
     const nextEdits: Record<string, InlineMatchEdit> = {};
@@ -445,89 +376,8 @@ export default function AdminModal({
     }
   }
 
-  async function handleAuthSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setAuthError(null);
-
-    const trimmedUser = loginUsername.trim();
-    if (!trimmedUser) {
-      setAuthError('Username wajib diisi.');
-      return;
-    }
-    if (!loginPassword) {
-      setAuthError('Password wajib diisi.');
-      return;
-    }
-    if (needsSetup) {
-      if (trimmedUser.length < 3) {
-        setAuthError('Username minimal 3 karakter.');
-        return;
-      }
-      if (loginPassword.length < 6) {
-        setAuthError('Password minimal 6 karakter.');
-        return;
-      }
-      if (loginPassword !== confirmPassword) {
-        setAuthError('Konfirmasi password tidak cocok.');
-        return;
-      }
-    }
-
-    setAuthBusy(true);
-    try {
-      const endpoint = needsSetup ? '/api/admin/setup' : '/api/admin/login';
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: trimmedUser,
-          password: loginPassword,
-        }),
-      });
-      const contentType = res.headers.get('content-type') || '';
-      const rawText = await res.text();
-      let data: { token?: string; username?: string; error?: string } = {};
-      if (contentType.includes('application/json') || rawText.trim().startsWith('{')) {
-        try {
-          data = rawText ? JSON.parse(rawText) : {};
-        } catch {
-          data = {};
-        }
-      }
-      if (!res.ok || !data.token || !data.username) {
-        if (res.status === 409 || res.status === 400) {
-          void refreshAuthStatus();
-        }
-        if (res.status === 404 && !data.error) {
-          throw new Error(
-            'Endpoint autentikasi admin tidak ditemukan (HTTP 404). Pastikan server backend aktif.'
-          );
-        }
-        if (!contentType.includes('application/json') && rawText.trim().startsWith('<')) {
-          throw new Error(
-            'Sesi pratinjau perlu dimuat ulang. Silakan refresh halaman browser lalu coba login lagi.'
-          );
-        }
-        throw new Error(data.error || `Gagal autentikasi admin (HTTP ${res.status}).`);
-      }
-      setNeedsSetup(false);
-      setLoginPassword('');
-      setConfirmPassword('');
-      onLoginSuccess(data.token, data.username);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Gagal masuk ke menu Admin.');
-    } finally {
-      setAuthBusy(false);
-    }
-  }
-
   async function handleAdminUpload(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
-    if (!adminToken) {
-      setUploadError('Sesi admin berakhir. Silakan login kembali.');
-      return;
-    }
     setUploading(true);
     setUploadError(null);
     setUploadNotice(null);
@@ -544,16 +394,10 @@ export default function AdminModal({
 
       const res = await fetch('/api/files', {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${adminToken}`,
-        },
         body: formData,
       });
       const data = await res.json();
       if (!res.ok) {
-        if (res.status === 401) {
-          await onLogout();
-        }
         throw new Error(data.error || 'Gagal mengunggah berkas.');
       }
 
@@ -592,9 +436,7 @@ export default function AdminModal({
       onClick={onClose}
     >
       <div
-        className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-white/15 bg-[#0E1628] shadow-2xl ${
-          adminToken ? 'sm:max-w-4xl' : 'sm:max-w-md'
-        }`}
+        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-white/15 bg-[#0E1628] shadow-2xl sm:max-w-4xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile drag handle */}
@@ -606,35 +448,19 @@ export default function AdminModal({
         <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600/20 text-blue-400 border border-blue-400/30">
-              {adminToken ? (
-                <Shield className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Lock className="h-4 w-4" aria-hidden="true" />
-              )}
+              <Shield className="h-4 w-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <h2 className="truncate font-display text-lg font-bold text-white">
-                {adminToken ? 'Panel Admin Panitia' : 'Akses Admin Panitia'}
+                Panel Admin Panitia
               </h2>
               <p className="text-xs text-slate-400 truncate">
-                {adminToken
-                  ? `Masuk sebagai ${adminUsername || 'admin'} · Input hasil & kelola file`
-                  : 'Masukkan username dan password untuk mengakses menu input & unggah'}
+                Input jadwal, hasil pertandingan, &amp; kelola file dokumentasi
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {adminToken && (
-              <button
-                type="button"
-                onClick={() => void onLogout()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 cursor-pointer min-h-[40px]"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Keluar</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={onClose}
@@ -646,133 +472,8 @@ export default function AdminModal({
           </div>
         </div>
 
-        {!adminToken ? (
-          /* Login / First-Run Setup Form */
-          <form
-            onSubmit={handleAuthSubmit}
-            className="flex-1 overflow-y-auto bg-[#090F1D] p-5 sm:p-6 space-y-4"
-          >
-            {authStatusLoading ? (
-              <p className="py-6 text-center text-sm text-slate-400">
-                Memeriksa status akses admin...
-              </p>
-            ) : (
-              <>
-                <div className="rounded-xl border border-blue-500/25 bg-[#0E1628] p-3.5 text-xs text-slate-300 leading-relaxed">
-                  {needsSetup ? (
-                    <div className="flex items-start gap-2.5">
-                      <UserCheck className="h-4 w-4 text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
-                      <div>
-                        <p className="font-semibold text-white">Aktivasi Akun Admin Pertama Kali</p>
-                        <p className="mt-1 text-slate-400">
-                          Buat username dan password panitia. Setelah disimpan, seluruh menu input
-                          hasil pertandingan dan unggah berkas hanya dapat diakses dengan akun ini.
-                        </p>
-                      </div>
-                    </div>
-                  ) : envConfigured ? (
-                    <div className="space-y-1">
-                      <p className="font-semibold text-white">Login Menggunakan Secret Sistem</p>
-                      <p className="text-slate-300">
-                        {hasCustomUsername
-                          ? 'Masukkan nilai ADMIN_USERNAME dan ADMIN_PASSWORD yang tersimpan di Settings → Secrets.'
-                          : 'Username default adalah "admin", dengan password dari ADMIN_PASSWORD di Settings → Secrets.'}
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="text-slate-300">
-                      Masukkan username dan password panitia untuk membuka menu input jadwal, hasil
-                      pertandingan, serta unggah berkas.
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="admin-username" className="block text-xs font-medium text-slate-300 mb-1">
-                    Username Admin
-                  </label>
-                  <input
-                    id="admin-username"
-                    type="text"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    value={loginUsername}
-                    onChange={(e) => setLoginUsername(e.target.value)}
-                    placeholder="Masukkan username"
-                    className="w-full rounded-lg border border-white/15 bg-[#0E1628] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-400 focus:outline-none min-h-[42px]"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="admin-password" className="block text-xs font-medium text-slate-300 mb-1">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="admin-password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete={needsSetup ? 'new-password' : 'current-password'}
-                      value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
-                      placeholder={needsSetup ? 'Minimal 6 karakter' : 'Masukkan password'}
-                      className="w-full rounded-lg border border-white/15 bg-[#0E1628] pl-3.5 pr-10 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-400 focus:outline-none min-h-[42px]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 cursor-pointer"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {needsSetup && (
-                  <div>
-                    <label htmlFor="admin-confirm-password" className="block text-xs font-medium text-slate-300 mb-1">
-                      Konfirmasi Password
-                    </label>
-                    <input
-                      id="admin-confirm-password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Ulangi password"
-                      className="w-full rounded-lg border border-white/15 bg-[#0E1628] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-400 focus:outline-none min-h-[42px]"
-                    />
-                  </div>
-                )}
-
-                {authError && (
-                  <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
-                    {authError}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={authBusy}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 text-white hover:bg-blue-500 transition-colors cursor-pointer min-h-[44px] disabled:opacity-60"
-                >
-                  <Lock className="h-4 w-4" aria-hidden="true" />
-                  <span>
-                    {authBusy
-                      ? 'Memproses...'
-                      : needsSetup
-                      ? 'Simpan & Masuk ke Admin'
-                      : 'Masuk Panel Admin'}
-                  </span>
-                </button>
-              </>
-            )}
-          </form>
-        ) : (
-          <>
-            {/* Mode Tabs */}
+        <>
+          {/* Mode Tabs */}
             <div className="flex items-center gap-2 border-b border-white/10 bg-[#0A101E] px-4 py-2.5 sm:px-6 overflow-x-auto no-scrollbar">
               <button
                 type="button"
@@ -1355,8 +1056,7 @@ export default function AdminModal({
             </>
           )}
           </div>
-          </>
-        )}
+        </>
       </div>
     </div>
   );

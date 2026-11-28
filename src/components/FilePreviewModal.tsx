@@ -4,7 +4,6 @@ import { CATEGORY_LABELS, FileRecord, formatFileSize, formatShortDate } from '..
 
 interface FilePreviewModalProps {
   file: FileRecord | null;
-  isAdmin?: boolean;
   onClose: () => void;
   onDelete: (id: string) => Promise<void>;
   onSetHero: (file: FileRecord) => Promise<void>;
@@ -20,7 +19,6 @@ function parseCsvRows(text: string): string[][] {
 
 export default function FilePreviewModal({
   file,
-  isAdmin = false,
   onClose,
   onDelete,
   onSetHero,
@@ -248,7 +246,7 @@ export default function FilePreviewModal({
               <span>Buka Tab Baru</span>
             </a>
 
-            {isAdmin && canSetHero && !file.isHeroActive && (
+            {canSetHero && !file.isHeroActive && (
               <button
                 type="button"
                 disabled={busyAction}
@@ -265,7 +263,7 @@ export default function FilePreviewModal({
             )}
           </div>
 
-          {isAdmin && !file.isBuiltIn && (
+          {!file.isBuiltIn && (
             <button
               type="button"
               disabled={busyAction}

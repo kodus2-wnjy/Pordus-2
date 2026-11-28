@@ -30,8 +30,6 @@ export default function App() {
   const [previewFile, setPreviewFile] = useState<FileRecord | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminTab, setAdminTab] = useState<AdminTab>('matches');
-  const [adminToken, setAdminToken] = useState<string | null>(null);
-  const [adminUsername, setAdminUsername] = useState<string | null>(null);
 
   const fetchAllData = useCallback(async () => {
     try {
@@ -97,43 +95,10 @@ export default function App() {
     setAdminOpen(true);
   }
 
-  function handleAdminLoginSuccess(token: string, username: string) {
-    setAdminToken(token);
-    setAdminUsername(username);
-  }
-
-  async function handleAdminLogout() {
-    if (adminToken) {
-      try {
-        await fetch('/api/admin/logout', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${adminToken}` },
-        });
-      } catch {
-        // Ignore network errors on logout
-      }
-    }
-    setAdminToken(null);
-    setAdminUsername(null);
-  }
-
-  function getAuthHeaders(includeJson = false): Record<string, string> {
-    const headers: Record<string, string> = {};
-    if (includeJson) headers['Content-Type'] = 'application/json';
-    if (adminToken) headers['Authorization'] = `Bearer ${adminToken}`;
-    return headers;
-  }
-
   async function handleDeleteFile(id: string) {
     const res = await fetch(`/api/files/${encodeURIComponent(id)}`, {
       method: 'DELETE',
-      headers: getAuthHeaders(false),
     });
-    if (res.status === 401) {
-      setAdminToken(null);
-      setAdminUsername(null);
-      throw new Error('Sesi admin berakhir. Silakan login kembali.');
-    }
     if (res.ok) {
       setFiles((prev) => prev.filter((f) => f.id !== id));
     }
@@ -142,14 +107,9 @@ export default function App() {
   async function handleSetHero(file: FileRecord) {
     const res = await fetch(`/api/files/${encodeURIComponent(file.id)}`, {
       method: 'PATCH',
-      headers: getAuthHeaders(true),
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ isHeroActive: true }),
     });
-    if (res.status === 401) {
-      setAdminToken(null);
-      setAdminUsername(null);
-      throw new Error('Sesi admin berakhir. Silakan login kembali.');
-    }
     if (res.ok) {
       await refreshFiles();
     }
@@ -188,15 +148,11 @@ export default function App() {
   }) {
     const res = await fetch('/api/matches', {
       method: 'POST',
-      headers: getAuthHeaders(true),
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (!res.ok) {
-      if (res.status === 401) {
-        setAdminToken(null);
-        setAdminUsername(null);
-      }
       throw new Error(data.error || 'Gagal menyimpan jadwal pertandingan.');
     }
     if (data.match) {
@@ -218,15 +174,11 @@ export default function App() {
   ) {
     const res = await fetch(`/api/matches/${encodeURIComponent(id)}`, {
       method: 'PATCH',
-      headers: getAuthHeaders(true),
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (!res.ok) {
-      if (res.status === 401) {
-        setAdminToken(null);
-        setAdminUsername(null);
-      }
       throw new Error(data.error || 'Gagal memperbarui skor.');
     }
     if (data.match) {
@@ -237,13 +189,7 @@ export default function App() {
   async function handleDeleteMatch(id: string) {
     const res = await fetch(`/api/matches/${encodeURIComponent(id)}`, {
       method: 'DELETE',
-      headers: getAuthHeaders(false),
     });
-    if (res.status === 401) {
-      setAdminToken(null);
-      setAdminUsername(null);
-      return;
-    }
     if (res.ok) {
       setMatches((prev) => prev.filter((m) => m.id !== id));
     }
@@ -255,11 +201,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#070B14] text-slate-100 flex flex-col pb-14 md:pb-0">
-      <Navbar
-        onOpenAdmin={() => openAdmin('matches')}
-        isAdmin={Boolean(adminToken)}
-        adminUsername={adminUsername}
-      />
+      <Navbar onOpenAdmin={() => openAdmin('matches')} />
 
       <main className="flex-1">
         <HeroSection
@@ -339,10 +281,6 @@ export default function App() {
       <AdminModal
         open={adminOpen}
         initialTab={adminTab}
-        adminToken={adminToken}
-        adminUsername={adminUsername}
-        onLoginSuccess={handleAdminLoginSuccess}
-        onLogout={handleAdminLogout}
         files={files}
         matches={matches}
         onClose={() => setAdminOpen(false)}
@@ -357,7 +295,6 @@ export default function App() {
 
       <FilePreviewModal
         file={previewFile}
-        isAdmin={Boolean(adminToken)}
         onClose={() => setPreviewFile(null)}
         onDelete={handleDeleteFile}
         onSetHero={handleSetHero}

@@ -96,171 +96,16 @@ interface MatchRecord {
   status: 'terjadwal' | 'berlangsung' | 'selesai';
 }
 
-interface AdminCredential {
-  username: string;
-  passwordHash: string;
-  salt: string;
-  createdAt: string;
-}
-
 interface DbSchema {
   files: FileRecord[];
   comments: CommentRecord[];
   matches: MatchRecord[];
-  adminCredential?: AdminCredential;
 }
 
 const ROOT_DIR = process.cwd();
 const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
 const DATA_DIR = path.join(ROOT_DIR, 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
-
-const ADMIN_SESSION_SECRET =
-  process.env.ADMIN_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
-const revokedTokenIds = new Set<string>();
-
-function stripMatchingQuotes(value: string): string {
-  const trimmed = value.trim();
-  if (
-    trimmed.length >= 2 &&
-    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-      (trimmed.startsWith("'") && trimmed.endsWith("'")) ||
-      (trimmed.startsWith('“') && trimmed.endsWith('”')) ||
-      (trimmed.startsWith('‘') && trimmed.endsWith('’')))
-  ) {
-    return trimmed.slice(1, -1).trim();
-  }
-  return trimmed;
-}
-
-function getConfiguredEnvAdmin(): {
-  configured: boolean;
-  username: string;
-  hasCustomUsername: boolean;
-  passwordCandidates: string[];
-} {
-  const rawPass = process.env.ADMIN_PASSWORD || '';
-  const trimmedPass = rawPass.trim();
-  const unquotedPass = stripMatchingQuotes(rawPass);
-  const configured = unquotedPass.length > 0;
-
-  const rawUser = process.env.ADMIN_USERNAME || '';
-  const unquotedUser = stripMatchingQuotes(rawUser);
-  const hasCustomUsername = unquotedUser.length > 0;
-  const username = hasCustomUsername ? unquotedUser : 'admin';
-
-  const passwordCandidates = Array.from(
-    new Set([rawPass, trimmedPass, unquotedPass].filter((v) => v.length > 0))
-  );
-
-  return {
-    configured,
-    username,
-    hasCustomUsername,
-    passwordCandidates,
-  };
-}
-
-function isEnvAdminConfigured(): boolean {
-  return getConfiguredEnvAdmin().configured;
-}
-
-function sha256Buffer(value: string): Buffer {
-  return crypto.createHash('sha256').update(value, 'utf-8').digest();
-}
-
-function verifyConstantTimeString(a: string, b: string): boolean {
-  return crypto.timingSafeEqual(sha256Buffer(a), sha256Buffer(b));
-}
-
-function hashPassword(password: string, salt: string): string {
-  return crypto.scryptSync(password, salt, 64).toString('hex');
-}
-
-function verifyPasswordHash(password: string, salt: string, storedHex: string): boolean {
-  try {
-    const derived = Buffer.from(hashPassword(password, salt), 'hex');
-    const stored = Buffer.from(storedHex, 'hex');
-    if (derived.length !== stored.length) return false;
-    return crypto.timingSafeEqual(derived, stored);
-  } catch {
-    return false;
-  }
-}
-
-function createAdminToken(username: string): { token: string; expiresAt: number } {
-  const expiresAt = Date.now() + TOKEN_TTL_MS;
-  const payload = {
-    u: username,
-    exp: expiresAt,
-    jti: crypto.randomBytes(12).toString('hex'),
-  };
-  const encodedPayload = Buffer.from(JSON.stringify(payload), 'utf-8').toString('base64url');
-  const signature = crypto
-    .createHmac('sha256', ADMIN_SESSION_SECRET)
-    .update(encodedPayload)
-    .digest('base64url');
-  return {
-    token: `${encodedPayload}.${signature}`,
-    expiresAt,
-  };
-}
-
-function verifyAdminToken(req: express.Request): { username: string; jti: string } | null {
-  const authHeader = req.headers.authorization;
-  if (typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
-    return null;
-  }
-  const token = authHeader.slice(7).trim();
-  const parts = token.split('.');
-  if (parts.length !== 2) return null;
-
-  const [encodedPayload, providedSig] = parts;
-  if (!encodedPayload || !providedSig) return null;
-
-  const expectedSig = crypto
-    .createHmac('sha256', ADMIN_SESSION_SECRET)
-    .update(encodedPayload)
-    .digest('base64url');
-
-  const bufA = sha256Buffer(providedSig);
-  const bufB = sha256Buffer(expectedSig);
-  if (!crypto.timingSafeEqual(bufA, bufB)) return null;
-
-  try {
-    const parsed = JSON.parse(
-      Buffer.from(encodedPayload, 'base64url').toString('utf-8')
-    ) as { u?: unknown; exp?: unknown; jti?: unknown };
-    if (
-      typeof parsed.u !== 'string' ||
-      typeof parsed.exp !== 'number' ||
-      typeof parsed.jti !== 'string'
-    ) {
-      return null;
-    }
-    if (parsed.exp <= Date.now()) return null;
-    if (revokedTokenIds.has(parsed.jti)) return null;
-    return { username: parsed.u, jti: parsed.jti };
-  } catch {
-    return null;
-  }
-}
-
-function requireAdmin(
-  req: express.Request,
-  res: express.Response,
-  next: express.NextFunction
-): void {
-  const session = verifyAdminToken(req);
-  if (!session) {
-    res.status(401).json({
-      error: 'Akses ditolak. Silakan masuk sebagai Admin terlebih dahulu.',
-    });
-    return;
-  }
-  next();
-}
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -554,13 +399,6 @@ function readDb(): DbSchema {
       files: Array.isArray(parsed.files) ? parsed.files : [],
       comments: Array.isArray(parsed.comments) ? parsed.comments : [],
       matches: Array.isArray(parsed.matches) ? parsed.matches : [],
-      adminCredential:
-        parsed.adminCredential &&
-        typeof parsed.adminCredential.username === 'string' &&
-        typeof parsed.adminCredential.passwordHash === 'string' &&
-        typeof parsed.adminCredential.salt === 'string'
-          ? parsed.adminCredential
-          : undefined,
     };
   } catch {
     const fallback = createInitialDb();
@@ -698,128 +536,6 @@ async function startServer(): Promise<void> {
     res.json({ ok: true });
   });
 
-  // Admin Authentication Endpoints
-  app.use('/api/admin', (_req, res, next) => {
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-    next();
-  });
-
-  app.get('/api/admin/status', (req, res) => {
-    const db = readDb();
-    const envAdmin = getConfiguredEnvAdmin();
-    const session = verifyAdminToken(req);
-    res.json({
-      needsSetup: !envAdmin.configured && !db.adminCredential,
-      envConfigured: envAdmin.configured,
-      hasCustomUsername: envAdmin.hasCustomUsername,
-      authenticated: Boolean(session),
-      username: session?.username || null,
-    });
-  });
-
-  app.post('/api/admin/setup', (req, res) => {
-    if (isEnvAdminConfigured()) {
-      res.status(409).json({
-        error: 'Kredensial admin sudah diatur oleh sistem. Silakan langsung login.',
-      });
-      return;
-    }
-    const db = readDb();
-    if (db.adminCredential) {
-      res.status(409).json({
-        error: 'Akun admin sudah terdaftar. Silakan login menggunakan username dan password.',
-      });
-      return;
-    }
-
-    const username = String(req.body?.username || '').trim();
-    const password = String(req.body?.password || '');
-
-    if (username.length < 3 || username.length > 40) {
-      res.status(400).json({ error: 'Username harus 3–40 karakter.' });
-      return;
-    }
-    if (password.length < 6 || password.length > 100) {
-      res.status(400).json({ error: 'Password minimal 6 karakter.' });
-      return;
-    }
-
-    const salt = crypto.randomBytes(16).toString('hex');
-    const passwordHash = hashPassword(password, salt);
-    db.adminCredential = {
-      username,
-      passwordHash,
-      salt,
-      createdAt: new Date().toISOString(),
-    };
-    writeDb(db);
-
-    const { token, expiresAt } = createAdminToken(username);
-    res.status(201).json({ token, username, expiresAt });
-  });
-
-  app.post('/api/admin/login', (req, res) => {
-    const username = String(req.body?.username || '').trim();
-    const password = String(req.body?.password || '');
-
-    if (!username || !password) {
-      res.status(400).json({ error: 'Username dan password wajib diisi.' });
-      return;
-    }
-
-    const envAdmin = getConfiguredEnvAdmin();
-    if (envAdmin.configured) {
-      const validUser = verifyConstantTimeString(
-        username.toLowerCase(),
-        envAdmin.username.toLowerCase()
-      );
-      const validPass = envAdmin.passwordCandidates.some((candidate) =>
-        verifyConstantTimeString(password, candidate)
-      );
-      if (!validUser || !validPass) {
-        res.status(401).json({ error: 'Username atau password admin tidak sesuai.' });
-        return;
-      }
-      const { token, expiresAt } = createAdminToken(envAdmin.username);
-      res.json({ token, username: envAdmin.username, expiresAt });
-      return;
-    }
-
-    const db = readDb();
-    if (!db.adminCredential) {
-      res.status(400).json({
-        error: 'Akun admin belum diaktivasi. Silakan buat username dan password pertama kali.',
-      });
-      return;
-    }
-
-    const validUser = verifyConstantTimeString(
-      username.toLowerCase(),
-      db.adminCredential.username.trim().toLowerCase()
-    );
-    const validPass = verifyPasswordHash(
-      password,
-      db.adminCredential.salt,
-      db.adminCredential.passwordHash
-    );
-
-    if (!validUser || !validPass) {
-      res.status(401).json({ error: 'Username atau password admin tidak sesuai.' });
-      return;
-    }
-
-    const { token, expiresAt } = createAdminToken(db.adminCredential.username);
-    res.json({ token, username: db.adminCredential.username, expiresAt });
-  });
-
-  app.post('/api/admin/logout', (req, res) => {
-    const session = verifyAdminToken(req);
-    if (session) {
-      revokedTokenIds.add(session.jti);
-    }
-    res.json({ ok: true });
-  });
-
   // Serve uploaded files directly with inline preview or ?download=1 attachment
   app.get('/uploads/:filename', (req, res) => {
     const safeName = path.basename(req.params.filename);
@@ -845,8 +561,8 @@ async function startServer(): Promise<void> {
     res.json({ files: db.files });
   });
 
-  // Upload one or multiple files (Admin only)
-  app.post('/api/files', requireAdmin, upload.array('files', 20), (req, res) => {
+  // Upload one or multiple files
+  app.post('/api/files', upload.array('files', 20), (req, res) => {
     const uploaded = (req.files as Express.Multer.File[] | undefined) || [];
     if (uploaded.length === 0) {
       res.status(400).json({ error: 'Pilih minimal satu file untuk diunggah.' });
@@ -927,8 +643,8 @@ async function startServer(): Promise<void> {
     res.status(201).json({ files: created });
   });
 
-  // Update file metadata (Admin only)
-  app.patch('/api/files/:id', requireAdmin, (req, res) => {
+  // Update file metadata
+  app.patch('/api/files/:id', (req, res) => {
     const db = syncDiskUploadsToDb();
     const target = db.files.find((f) => f.id === req.params.id);
     if (!target) {
@@ -962,8 +678,8 @@ async function startServer(): Promise<void> {
     res.json({ file: target });
   });
 
-  // Delete file (Admin only)
-  app.delete('/api/files/:id', requireAdmin, (req, res) => {
+  // Delete file
+  app.delete('/api/files/:id', (req, res) => {
     const db = syncDiskUploadsToDb();
     const index = db.files.findIndex((f) => f.id === req.params.id);
     if (index === -1) {
@@ -1210,7 +926,7 @@ async function startServer(): Promise<void> {
     res.json({ matches: db.matches });
   });
 
-  app.post('/api/matches', requireAdmin, (req, res) => {
+  app.post('/api/matches', (req, res) => {
     const sportBranch = String(req.body?.sportBranch || '').trim();
     const round = String(req.body?.round || '').trim();
     const teamA = String(req.body?.teamA || '').trim();
@@ -1277,7 +993,7 @@ async function startServer(): Promise<void> {
     res.status(201).json({ match: item });
   });
 
-  app.patch('/api/matches/:id', requireAdmin, (req, res) => {
+  app.patch('/api/matches/:id', (req, res) => {
     const db = readDb();
     const match = db.matches.find((m) => m.id === req.params.id);
     if (!match) {
@@ -1370,7 +1086,7 @@ async function startServer(): Promise<void> {
     res.json({ match });
   });
 
-  app.delete('/api/matches/:id', requireAdmin, (req, res) => {
+  app.delete('/api/matches/:id', (req, res) => {
     const db = readDb();
     const idx = db.matches.findIndex((m) => m.id === req.params.id);
     if (idx === -1) {
