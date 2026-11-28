@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Download, ExternalLink, FileText, Star, Trash2, X } from 'lucide-react';
+import { Download, ExternalLink, FileText, X } from 'lucide-react';
 import { CATEGORY_LABELS, FileRecord, formatFileSize, formatShortDate } from '../types';
 
 interface FilePreviewModalProps {
   file: FileRecord | null;
   onClose: () => void;
-  onDelete: (id: string) => Promise<void>;
-  onSetHero: (file: FileRecord) => Promise<void>;
 }
 
 function parseCsvRows(text: string): string[][] {
@@ -20,12 +18,9 @@ function parseCsvRows(text: string): string[][] {
 export default function FilePreviewModal({
   file,
   onClose,
-  onDelete,
-  onSetHero,
 }: FilePreviewModalProps) {
   const [textContent, setTextContent] = useState<string | null>(null);
   const [loadingText, setLoadingText] = useState(false);
-  const [busyAction, setBusyAction] = useState(false);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -77,7 +72,6 @@ export default function FilePreviewModal({
 
   const isCsv = file.originalName.toLowerCase().endsWith('.csv');
   const csvRows = isCsv && textContent ? parseCsvRows(textContent) : null;
-  const canSetHero = file.mediaKind === 'image' || file.mediaKind === 'video';
   const downloadHref = file.url.startsWith('/uploads/')
     ? `${file.url}?download=1`
     : file.url;
@@ -245,40 +239,7 @@ export default function FilePreviewModal({
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
               <span>Buka Tab Baru</span>
             </a>
-
-            {canSetHero && !file.isHeroActive && (
-              <button
-                type="button"
-                disabled={busyAction}
-                onClick={async () => {
-                  setBusyAction(true);
-                  await onSetHero(file);
-                  setBusyAction(false);
-                }}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-4 py-2.5 text-xs sm:text-sm font-medium text-blue-300 hover:bg-blue-500/20 transition-colors min-h-[44px] cursor-pointer disabled:opacity-50"
-              >
-                <Star className="h-4 w-4" aria-hidden="true" />
-                <span>Jadikan Banner Utama</span>
-              </button>
-            )}
           </div>
-
-          {!file.isBuiltIn && (
-            <button
-              type="button"
-              disabled={busyAction}
-              onClick={async () => {
-                setBusyAction(true);
-                await onDelete(file.id);
-                setBusyAction(false);
-                onClose();
-              }}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs sm:text-sm font-medium text-rose-300 hover:bg-rose-500/20 transition-colors min-h-[44px] cursor-pointer disabled:opacity-50"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              <span>Hapus File</span>
-            </button>
-          )}
         </div>
       </div>
     </div>

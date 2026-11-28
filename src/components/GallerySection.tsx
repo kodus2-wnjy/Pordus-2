@@ -54,8 +54,8 @@ export default function GallerySection({
             Galeri &amp; Semua Berkas
           </h2>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
-            Seluruh foto dokumentasi, video pertandingan, dan dokumen yang telah diunggah panitia
-            melalui menu Admin terindeks otomatis dan dapat langsung dipratinjau atau diunduh.
+            Seluruh foto dokumentasi, video pertandingan, dan dokumen resmi panitia terindeks
+            otomatis dan dapat langsung dipratinjau atau diunduh.
           </p>
         </div>
 
@@ -106,7 +106,7 @@ export default function GallerySection({
           <div className="mt-7 rounded-2xl border border-dashed border-white/10 bg-[#0E1628] p-10 text-center">
             <p className="text-sm font-semibold text-white">Tidak ada berkas yang cocok</p>
             <p className="mt-1 text-xs text-slate-400">
-              Ubah filter pencarian atau unggah file baru untuk menampilkannya di sini.
+              Ubah filter jenis berkas atau kata kunci pencarian untuk menampilkan berkas lainnya.
             </p>
           </div>
         ) : (

@@ -1,5 +1,4 @@
 export type FileCategory = 'galeri' | 'peserta' | 'peraturan' | 'jadwal' | 'hero';
-export type UploadCategoryChoice = 'auto' | FileCategory;
 export type MediaKind = 'image' | 'pdf' | 'video' | 'spreadsheet' | 'document';
 
 export interface FileRecord {

@@ -1,9 +1,3 @@
-import { Shield } from 'lucide-react';
-
-interface NavbarProps {
-  onOpenAdmin: () => void;
-}
-
 const NAV_LINKS = [
   { href: '#beranda', label: 'Beranda' },
   { href: '#peserta', label: 'Peserta' },
@@ -12,7 +6,7 @@ const NAV_LINKS = [
   { href: '#grup', label: 'Klasemen' },
 ];
 
-export default function Navbar({ onOpenAdmin }: NavbarProps) {
+export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070B14]/92 backdrop-blur-md">
       <div className="mx-auto flex h-14 sm:h-16 max-w-6xl items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6">
@@ -45,18 +39,6 @@ export default function Navbar({ onOpenAdmin }: NavbarProps) {
             </a>
           ))}
         </nav>
-
-        {/* Zone 3: Single Primary Action */}
-        <div className="flex items-center shrink-0">
-          <button
-            type="button"
-            onClick={onOpenAdmin}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-500 active:scale-[0.99] transition-all whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-[42px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
-          >
-            <Shield className="h-4 w-4" aria-hidden="true" />
-            <span>Admin</span>
-          </button>
-        </div>
       </div>
     </header>
   );

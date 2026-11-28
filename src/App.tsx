@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import AboutAndSports from './components/AboutAndSports';
-import AdminModal, { AdminTab } from './components/AdminModal';
 import CommentsSection from './components/CommentsSection';
 import FilePreviewModal from './components/FilePreviewModal';
 import GallerySection from './components/GallerySection';
@@ -11,13 +10,9 @@ import Navbar from './components/Navbar';
 import ParticipantsSection from './components/ParticipantsSection';
 import RulesAndScheduleSection from './components/RulesAndScheduleSection';
 import {
-  BadmintonScores,
   CommentRecord,
   FileRecord,
-  GoalScorer,
   MatchRecord,
-  SetScores,
-  TableTennisPartai,
 } from './types';
 
 export default function App() {
@@ -28,8 +23,6 @@ export default function App() {
 
   const [activeSportBranch, setActiveSportBranch] = useState<string>('Semua');
   const [previewFile, setPreviewFile] = useState<FileRecord | null>(null);
-  const [adminOpen, setAdminOpen] = useState(false);
-  const [adminTab, setAdminTab] = useState<AdminTab>('matches');
 
   const fetchAllData = useCallback(async () => {
     try {
@@ -90,31 +83,6 @@ export default function App() {
     };
   }, [fetchAllData, refreshFiles]);
 
-  function openAdmin(tab: AdminTab = 'matches') {
-    setAdminTab(tab);
-    setAdminOpen(true);
-  }
-
-  async function handleDeleteFile(id: string) {
-    const res = await fetch(`/api/files/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    if (res.ok) {
-      setFiles((prev) => prev.filter((f) => f.id !== id));
-    }
-  }
-
-  async function handleSetHero(file: FileRecord) {
-    const res = await fetch(`/api/files/${encodeURIComponent(file.id)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ isHeroActive: true }),
-    });
-    if (res.ok) {
-      await refreshFiles();
-    }
-  }
-
   async function handleAddComment(payload: { name: string; rw: string; message: string }) {
     const res = await fetch('/api/comments', {
       method: 'POST',
@@ -130,78 +98,13 @@ export default function App() {
     }
   }
 
-  async function handleAddMatch(payload: {
-    sportBranch: string;
-    round: string;
-    teamA: string;
-    teamB: string;
-    scoreA: number | null;
-    scoreB: number | null;
-    setScores?: SetScores;
-    badmintonScores?: BadmintonScores;
-    tableTennisPartai?: TableTennisPartai[];
-    goalScorers?: GoalScorer[];
-    dateLabel: string;
-    timeLabel: string;
-    venue: string;
-    status?: 'terjadwal' | 'berlangsung' | 'selesai';
-  }) {
-    const res = await fetch('/api/matches', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || 'Gagal menyimpan jadwal pertandingan.');
-    }
-    if (data.match) {
-      setMatches((prev) => [data.match, ...prev]);
-    }
-  }
-
-  async function handleUpdateMatch(
-    id: string,
-    payload: {
-      scoreA: number | null;
-      scoreB: number | null;
-      setScores?: SetScores;
-      badmintonScores?: BadmintonScores;
-      tableTennisPartai?: TableTennisPartai[];
-      goalScorers?: GoalScorer[];
-      status: 'terjadwal' | 'berlangsung' | 'selesai';
-    }
-  ) {
-    const res = await fetch(`/api/matches/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || 'Gagal memperbarui skor.');
-    }
-    if (data.match) {
-      setMatches((prev) => prev.map((m) => (m.id === id ? data.match : m)));
-    }
-  }
-
-  async function handleDeleteMatch(id: string) {
-    const res = await fetch(`/api/matches/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    if (res.ok) {
-      setMatches((prev) => prev.filter((m) => m.id !== id));
-    }
-  }
-
   const activeHeroFile =
     files.find((f) => f.isHeroActive && (f.mediaKind === 'image' || f.mediaKind === 'video')) ||
     files.find((f) => f.category === 'hero' && (f.mediaKind === 'image' || f.mediaKind === 'video'));
 
   return (
     <div className="min-h-screen bg-[#070B14] text-slate-100 flex flex-col pb-14 md:pb-0">
-      <Navbar onOpenAdmin={() => openAdmin('matches')} />
+      <Navbar />
 
       <main className="flex-1">
         <HeroSection
@@ -259,13 +162,9 @@ export default function App() {
             <a href="#jadwal" className="hover:text-blue-400 transition-colors min-h-[36px] inline-flex items-center">
               Jadwal &amp; Hasil
             </a>
-            <button
-              type="button"
-              onClick={() => openAdmin('matches')}
-              className="text-blue-400 hover:text-blue-300 font-medium transition-colors cursor-pointer min-h-[36px] inline-flex items-center"
-            >
-              Panel Admin
-            </button>
+            <a href="#galeri" className="hover:text-blue-400 transition-colors min-h-[36px] inline-flex items-center">
+              Galeri
+            </a>
           </div>
         </div>
       </footer>
@@ -278,26 +177,9 @@ export default function App() {
         </div>
       )}
 
-      <AdminModal
-        open={adminOpen}
-        initialTab={adminTab}
-        files={files}
-        matches={matches}
-        onClose={() => setAdminOpen(false)}
-        onAddMatch={handleAddMatch}
-        onUpdateMatch={handleUpdateMatch}
-        onDeleteMatch={handleDeleteMatch}
-        onUploadFiles={refreshFiles}
-        onDeleteFile={handleDeleteFile}
-        onSetHero={handleSetHero}
-        onPreviewFile={(file) => setPreviewFile(file)}
-      />
-
       <FilePreviewModal
         file={previewFile}
         onClose={() => setPreviewFile(null)}
-        onDelete={handleDeleteFile}
-        onSetHero={handleSetHero}
       />
     </div>
   );

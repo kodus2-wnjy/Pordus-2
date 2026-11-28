@@ -30,8 +30,7 @@ export default function ParticipantsSection({
             Peserta
           </h2>
           <p className="mt-2 max-w-xl text-sm text-slate-300">
-            Foto kontingen per RW otomatis tampil sesuai cabang olahraga saat diunggah panitia
-            melalui menu Admin.
+            Foto kontingen per RW dikelompokkan rapi sesuai cabang olahraga yang dipertandingkan.
           </p>
         </div>
 
