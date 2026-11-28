@@ -1,0 +1,6 @@
+{
+  "name": "PORDUS II Wanajaya Ke-IV 2026",
+  "description": "Portal turnamen olahraga antar RW Dusun II Wanajaya dengan sistem unggah dan tampilan file otomatis yang bersih, modern, dan mobile-friendly.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
