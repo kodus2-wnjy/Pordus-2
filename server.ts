@@ -574,10 +574,80 @@ async function startServer(): Promise<void> {
     res.status(201).json({ comment: entry });
   });
 
-  // Matches endpoint
+  // Matches endpoints
+  const ALLOWED_SPORT_BRANCHES = new Set([
+    'Bulu Tangkis Putra',
+    'Bulu Tangkis Putri',
+    'Voli Putra',
+    'Voli Putri',
+    'Tenis Meja',
+    'Futsal Anak',
+  ]);
+
   app.get('/api/matches', (_req, res) => {
     const db = readDb();
     res.json({ matches: db.matches });
+  });
+
+  app.post('/api/matches', (req, res) => {
+    const sportBranch = String(req.body?.sportBranch || '').trim();
+    const round = String(req.body?.round || '').trim();
+    const teamA = String(req.body?.teamA || '').trim();
+    const teamB = String(req.body?.teamB || '').trim();
+    const dateLabel = String(req.body?.dateLabel || '').trim();
+    const timeLabel = String(req.body?.timeLabel || '').trim();
+    const venue = String(req.body?.venue || '').trim();
+    const rawStatus = String(req.body?.status || 'terjadwal').trim();
+    const status: 'terjadwal' | 'berlangsung' =
+      rawStatus === 'berlangsung' ? 'berlangsung' : 'terjadwal';
+
+    if (!ALLOWED_SPORT_BRANCHES.has(sportBranch)) {
+      res.status(400).json({ error: 'Cabang olahraga tidak valid.' });
+      return;
+    }
+    if (!round || round.length > 60) {
+      res.status(400).json({ error: 'Babak / putaran wajib diisi (maksimal 60 karakter).' });
+      return;
+    }
+    if (!teamA || teamA.length > 40 || !teamB || teamB.length > 40) {
+      res.status(400).json({ error: 'Kontingen A dan B wajib diisi (maksimal 40 karakter).' });
+      return;
+    }
+    if (teamA === teamB) {
+      res.status(400).json({ error: 'Kontingen A dan Kontingen B tidak boleh sama.' });
+      return;
+    }
+    if (!dateLabel || dateLabel.length > 40) {
+      res.status(400).json({ error: 'Tanggal pertandingan wajib diisi.' });
+      return;
+    }
+    if (!timeLabel || timeLabel.length > 20) {
+      res.status(400).json({ error: 'Jam pertandingan wajib diisi.' });
+      return;
+    }
+    if (!venue || venue.length > 80) {
+      res.status(400).json({ error: 'Lokasi / lapangan wajib diisi (maksimal 80 karakter).' });
+      return;
+    }
+
+    const db = readDb();
+    const entry: MatchRecord = {
+      id: crypto.randomUUID(),
+      sportBranch,
+      round,
+      teamA,
+      teamB,
+      scoreA: null,
+      scoreB: null,
+      dateLabel,
+      timeLabel,
+      venue,
+      status,
+    };
+
+    db.matches.unshift(entry);
+    writeDb(db);
+    res.status(201).json({ match: entry });
   });
 
   // Error handler for body parsing

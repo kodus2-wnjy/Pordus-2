@@ -11,6 +11,7 @@ import ParticipantsSection from './components/ParticipantsSection';
 import RulesAndScheduleSection from './components/RulesAndScheduleSection';
 import {
   CommentRecord,
+  CreateMatchPayload,
   FileRecord,
   MatchRecord,
 } from './types';
@@ -98,6 +99,21 @@ export default function App() {
     }
   }
 
+  async function handleAddMatch(payload: CreateMatchPayload) {
+    const res = await fetch('/api/matches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Gagal menyimpan jadwal pertandingan.');
+    }
+    if (data.match) {
+      setMatches((prev) => [data.match, ...prev]);
+    }
+  }
+
   const activeHeroFile =
     files.find((f) => f.isHeroActive && (f.mediaKind === 'image' || f.mediaKind === 'video')) ||
     files.find((f) => f.category === 'hero' && (f.mediaKind === 'image' || f.mediaKind === 'video'));
@@ -127,6 +143,7 @@ export default function App() {
           files={files}
           matches={matches}
           onPreviewFile={(file) => setPreviewFile(file)}
+          onAddMatch={handleAddMatch}
         />
 
         <GroupsAndStandingsSection matches={matches} />

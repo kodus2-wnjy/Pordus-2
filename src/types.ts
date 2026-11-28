@@ -96,6 +96,17 @@ export interface MatchRecord {
   status: 'terjadwal' | 'berlangsung' | 'selesai';
 }
 
+export interface CreateMatchPayload {
+  sportBranch: string;
+  round: string;
+  teamA: string;
+  teamB: string;
+  dateLabel: string;
+  timeLabel: string;
+  venue: string;
+  status: 'terjadwal' | 'berlangsung';
+}
+
 export const SPORT_BRANCHES = [
   'Bulu Tangkis Putra',
   'Bulu Tangkis Putri',

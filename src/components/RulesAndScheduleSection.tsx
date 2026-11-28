@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   BookOpen,
   Calendar,
+  CalendarPlus,
   Download,
   Eye,
   FileText,
@@ -12,16 +13,19 @@ import {
   Trophy,
 } from 'lucide-react';
 import {
+  CreateMatchPayload,
   FileRecord,
   MatchRecord,
   formatFileSize,
   formatShortDate,
 } from '../types';
+import MatchScheduleForm from './MatchScheduleForm';
 
 interface RulesAndScheduleSectionProps {
   files: FileRecord[];
   matches: MatchRecord[];
   onPreviewFile: (file: FileRecord) => void;
+  onAddMatch: (payload: CreateMatchPayload) => Promise<void>;
 }
 
 interface RuleChapter {
@@ -199,6 +203,7 @@ export default function RulesAndScheduleSection({
   files,
   matches,
   onPreviewFile,
+  onAddMatch,
 }: RulesAndScheduleSectionProps) {
   const [activeChapterId, setActiveChapterId] = useState<string>('bab-1');
   const [matchFilter, setMatchFilter] = useState<'semua' | 'terjadwal' | 'berlangsung' | 'selesai'>('semua');
@@ -437,13 +442,25 @@ export default function RulesAndScheduleSection({
       {/* Jadwal & Hasil Pertandingan */}
       <section id="jadwal" className="border-t border-white/10 py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div>
-            <p className="text-xs font-medium text-blue-400">
-              Agenda &amp; Skor Pertandingan
-            </p>
-            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white text-balance">
-              Jadwal &amp; Hasil Pertandingan
-            </h2>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-medium text-blue-400">
+                Agenda &amp; Skor Pertandingan
+              </p>
+              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white text-balance">
+                Jadwal &amp; Hasil Pertandingan
+              </h2>
+            </div>
+
+            <div className="self-stretch sm:self-auto">
+              <a
+                href="#form-jadwal"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-blue-500 transition-colors min-h-[44px]"
+              >
+                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                <span>Input Jadwal</span>
+              </a>
+            </div>
           </div>
 
           {/* Filter Tabs */}
@@ -472,8 +489,18 @@ export default function RulesAndScheduleSection({
           </div>
 
           {/* Match Cards Grid */}
-          <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredMatches.map((m) => {
+          {filteredMatches.length === 0 ? (
+            <div className="mt-5 rounded-2xl border border-dashed border-white/10 bg-[#0E1628] p-8 text-center">
+              <p className="text-sm font-semibold text-white">
+                Belum ada pertandingan pada kategori ini
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Pilih filter lain atau tambahkan jadwal pertandingan baru melalui formulir di bawah.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredMatches.map((m) => {
               const detailLines: string[] = [];
 
               // Voli Set 1-3
@@ -661,7 +688,18 @@ export default function RulesAndScheduleSection({
                 </div>
               );
             })}
-          </div>
+            </div>
+          )}
+
+          {/* Form Input Jadwal Pertandingan */}
+          <MatchScheduleForm
+            onSubmitMatch={onAddMatch}
+            onSuccess={() => {
+              if (matchFilter === 'selesai') {
+                setMatchFilter('semua');
+              }
+            }}
+          />
 
           {/* Auto-displayed Uploaded Schedule / Bagan Files */}
           {scheduleFiles.length > 0 && (
