@@ -86,16 +86,21 @@ export default function FilePreviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={`Pratinjau ${file.title}`}
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-blue-500/20 bg-[#0E1525] shadow-2xl"
+        className="flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-white/15 bg-[#0E1628] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile drag handle */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1">
+          <span className="h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
+        </div>
+
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-white/10 px-4 py-3.5 sm:px-6">
           <div className="min-w-0">
@@ -222,12 +227,12 @@ export default function FilePreviewModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-3 sm:px-6">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 bg-[#0A101E] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <a
               href={downloadHref}
               download={file.originalName}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-500 transition-colors min-h-[40px]"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-blue-500 transition-colors min-h-[44px]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>Unduh</span>
@@ -237,7 +242,7 @@ export default function FilePreviewModal({
               href={file.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:bg-white/10 transition-colors min-h-[40px]"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-200 hover:bg-white/10 transition-colors min-h-[44px]"
             >
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
               <span>Buka Tab Baru</span>
@@ -252,7 +257,7 @@ export default function FilePreviewModal({
                   await onSetHero(file);
                   setBusyAction(false);
                 }}
-                className="inline-flex items-center gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-xs sm:text-sm font-medium text-blue-300 hover:bg-blue-500/20 transition-colors min-h-[40px] cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-4 py-2.5 text-xs sm:text-sm font-medium text-blue-300 hover:bg-blue-500/20 transition-colors min-h-[44px] cursor-pointer disabled:opacity-50"
               >
                 <Star className="h-4 w-4" aria-hidden="true" />
                 <span>Jadikan Banner Utama</span>
@@ -270,7 +275,7 @@ export default function FilePreviewModal({
                 setBusyAction(false);
                 onClose();
               }}
-              className="inline-flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs sm:text-sm font-medium text-rose-300 hover:bg-rose-500/20 transition-colors min-h-[40px] cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs sm:text-sm font-medium text-rose-300 hover:bg-rose-500/20 transition-colors min-h-[44px] cursor-pointer disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               <span>Hapus File</span>

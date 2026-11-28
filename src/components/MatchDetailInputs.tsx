@@ -306,13 +306,13 @@ export default function MatchDetailInputs({
       { keyA: 'set3A', keyB: 'set3B', title: 'Set 3 (15)' },
     ];
     return (
-      <div className="rounded-xl border border-emerald-500/20 bg-[#090D16] p-3.5">
-        <p className="text-xs font-semibold text-emerald-400 mb-2.5">
+      <div className="rounded-xl border border-blue-500/25 bg-[#090F1D] p-3.5">
+        <p className="text-xs font-semibold text-blue-400 mb-2.5">
           Skor Set Bola Voli (Set 1 &amp; 2: 25 poin · Set 3: 15 poin)
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           {sets.map((s) => (
-            <div key={s.title} className="rounded-lg border border-white/10 bg-[#121826] p-2.5">
+            <div key={s.title} className="rounded-lg border border-white/10 bg-[#0E1628] p-2.5">
               <p className="text-xs font-medium text-slate-300 mb-1.5">{s.title}</p>
               <div className="flex items-center gap-1.5">
                 <input
@@ -321,7 +321,7 @@ export default function MatchDetailInputs({
                   placeholder={teamA}
                   value={volley[s.keyA]}
                   onChange={(e) => onChangeVolley({ ...volley, [s.keyA]: e.target.value })}
-                  className="w-full rounded-md border border-white/15 bg-[#090D16] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[36px]"
+                  className="w-full rounded-md border border-white/15 bg-[#090F1D] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[36px]"
                 />
                 <span className="text-slate-500 font-bold">:</span>
                 <input
@@ -330,7 +330,7 @@ export default function MatchDetailInputs({
                   placeholder={teamB}
                   value={volley[s.keyB]}
                   onChange={(e) => onChangeVolley({ ...volley, [s.keyB]: e.target.value })}
-                  className="w-full rounded-md border border-white/15 bg-[#090D16] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[36px]"
+                  className="w-full rounded-md border border-white/15 bg-[#090F1D] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[36px]"
                 />
               </div>
             </div>
@@ -371,9 +371,9 @@ export default function MatchDetailInputs({
       },
     ];
     return (
-      <div className="rounded-xl border border-emerald-500/20 bg-[#090D16] p-3.5">
+      <div className="rounded-xl border border-blue-500/25 bg-[#090F1D] p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <p className="text-xs font-semibold text-emerald-400">
+          <p className="text-xs font-semibold text-blue-400">
             Hasil Bulu Tangkis Beregu (Ganda 1, Ganda 2, Ganda 3)
           </p>
           <span className="text-xs text-slate-400">
@@ -382,7 +382,7 @@ export default function MatchDetailInputs({
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           {partaiList.map((p) => (
-            <div key={p.title} className="rounded-lg border border-white/10 bg-[#121826] p-2.5 space-y-2">
+            <div key={p.title} className="rounded-lg border border-white/10 bg-[#0E1628] p-2.5 space-y-2">
               <p className="text-xs font-semibold text-white">{p.title}</p>
 
               <div className="space-y-1.5">
@@ -397,7 +397,7 @@ export default function MatchDetailInputs({
                       [p.playerKeyA]: e.target.value,
                     })
                   }
-                  className="w-full rounded-md border border-white/15 bg-[#090D16] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 min-h-[34px]"
+                  className="w-full rounded-md border border-white/15 bg-[#090F1D] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 min-h-[34px]"
                 />
                 <input
                   type="text"
@@ -410,7 +410,7 @@ export default function MatchDetailInputs({
                       [p.playerKeyB]: e.target.value,
                     })
                   }
-                  className="w-full rounded-md border border-white/15 bg-[#090D16] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 min-h-[34px]"
+                  className="w-full rounded-md border border-white/15 bg-[#090F1D] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 min-h-[34px]"
                 />
               </div>
 
@@ -428,7 +428,7 @@ export default function MatchDetailInputs({
                       [p.keyA]: clampScoreInput(e.target.value, 42),
                     })
                   }
-                  className="w-full rounded-md border border-white/15 bg-[#090D16] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[36px]"
+                  className="w-full rounded-md border border-white/15 bg-[#090F1D] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[36px]"
                 />
                 <span className="text-slate-500 font-bold">:</span>
                 <input
@@ -444,7 +444,7 @@ export default function MatchDetailInputs({
                       [p.keyB]: clampScoreInput(e.target.value, 42),
                     })
                   }
-                  className="w-full rounded-md border border-white/15 bg-[#090D16] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[36px]"
+                  className="w-full rounded-md border border-white/15 bg-[#090F1D] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[36px]"
                 />
               </div>
             </div>
@@ -456,9 +456,9 @@ export default function MatchDetailInputs({
 
   if (category === 'tenis_meja') {
     return (
-      <div className="rounded-xl border border-emerald-500/20 bg-[#090D16] p-3.5 space-y-3">
+      <div className="rounded-xl border border-blue-500/25 bg-[#090F1D] p-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-emerald-400">
+          <p className="text-xs font-semibold text-blue-400">
             Hasil Tenis Meja (Ganda 1, Tunggal 1, Ganda 2, Tunggal 2, Ganda 3 — 5 Set per Partai)
           </p>
           <span className="text-xs text-slate-400">11 poin/set</span>
@@ -471,13 +471,13 @@ export default function MatchDetailInputs({
             return (
               <div
                 key={partai.label}
-                className="rounded-lg border border-white/10 bg-[#121826] p-3 space-y-2.5"
+                className="rounded-lg border border-white/10 bg-[#0E1628] p-3 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-white">
                     {pIdx + 1}. {partai.label}
                   </span>
-                  <span className="font-mono text-xs text-emerald-300 tabular-nums">
+                  <span className="font-mono text-xs text-sky-300 tabular-nums">
                     {summary.hasData ? `Set: ${summary.setsA} : ${summary.setsB}` : 'Belum diisi'}
                   </span>
                 </div>
@@ -499,7 +499,7 @@ export default function MatchDetailInputs({
                       );
                       onChangeTableTennis(next);
                     }}
-                    className="w-full rounded-md border border-white/15 bg-[#090D16] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 min-h-[34px]"
+                    className="w-full rounded-md border border-white/15 bg-[#090F1D] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 min-h-[34px]"
                   />
                   <input
                     type="text"
@@ -516,7 +516,7 @@ export default function MatchDetailInputs({
                       );
                       onChangeTableTennis(next);
                     }}
-                    className="w-full rounded-md border border-white/15 bg-[#090D16] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 min-h-[34px]"
+                    className="w-full rounded-md border border-white/15 bg-[#090F1D] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 min-h-[34px]"
                   />
                 </div>
 
@@ -528,7 +528,7 @@ export default function MatchDetailInputs({
                   {partai.sets.map((s, sIdx) => (
                     <div
                       key={sIdx}
-                      className="rounded-md border border-white/10 bg-[#090D16] p-1.5"
+                      className="rounded-md border border-white/10 bg-[#090F1D] p-1.5"
                     >
                       <p className="text-[11px] text-slate-400 text-center mb-1">
                         Set {sIdx + 1}
@@ -555,7 +555,7 @@ export default function MatchDetailInputs({
                             );
                             onChangeTableTennis(next);
                           }}
-                          className="w-full rounded border border-white/15 bg-[#121826] px-1 py-1 text-center font-mono text-xs text-white tabular-nums"
+                          className="w-full rounded border border-white/15 bg-[#0E1628] px-1 py-1 text-center font-mono text-xs text-white tabular-nums"
                         />
                         <span className="text-slate-500 text-xs">:</span>
                         <input
@@ -579,7 +579,7 @@ export default function MatchDetailInputs({
                             );
                             onChangeTableTennis(next);
                           }}
-                          className="w-full rounded border border-white/15 bg-[#121826] px-1 py-1 text-center font-mono text-xs text-white tabular-nums"
+                          className="w-full rounded border border-white/15 bg-[#0E1628] px-1 py-1 text-center font-mono text-xs text-white tabular-nums"
                         />
                       </div>
                     </div>
@@ -595,9 +595,9 @@ export default function MatchDetailInputs({
 
   // Futsal Anak: Pencetak Gol
   return (
-    <div className="rounded-xl border border-emerald-500/20 bg-[#090D16] p-3.5 space-y-3">
+    <div className="rounded-xl border border-blue-500/25 bg-[#090F1D] p-3.5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-emerald-400">
+        <p className="text-xs font-semibold text-blue-400">
           Daftar Pencetak Gol Futsal Anak
         </p>
         <button
@@ -608,7 +608,7 @@ export default function MatchDetailInputs({
               { team: 'A', playerName: '', goals: '1', minute: '' },
             ])
           }
-          className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600/20 border border-blue-400/35 px-3 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-600/30 transition-colors cursor-pointer min-h-[40px]"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Tambah Pencetak Gol</span>
@@ -624,7 +624,7 @@ export default function MatchDetailInputs({
           {goalScorers.map((row, idx) => (
             <div
               key={idx}
-              className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-white/10 bg-[#121826] p-2.5"
+              className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-white/10 bg-[#0E1628] p-2.5"
             >
               <div className="sm:col-span-3">
                 <select
@@ -637,7 +637,7 @@ export default function MatchDetailInputs({
                     );
                     onChangeGoalScorers(next);
                   }}
-                  className="w-full rounded-md border border-white/15 bg-[#090D16] px-2.5 py-1.5 text-xs text-white min-h-[36px]"
+                  className="w-full rounded-md border border-white/15 bg-[#090F1D] px-2.5 py-1.5 text-xs text-white min-h-[36px]"
                 >
                   <option value="A">{teamA}</option>
                   <option value="B">{teamB}</option>
@@ -655,7 +655,7 @@ export default function MatchDetailInputs({
                     );
                     onChangeGoalScorers(next);
                   }}
-                  className="w-full rounded-md border border-white/15 bg-[#090D16] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 min-h-[36px]"
+                  className="w-full rounded-md border border-white/15 bg-[#090F1D] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 min-h-[36px]"
                 />
               </div>
 
@@ -672,7 +672,7 @@ export default function MatchDetailInputs({
                     );
                     onChangeGoalScorers(next);
                   }}
-                  className="w-full rounded-md border border-white/15 bg-[#090D16] px-2 py-1.5 text-center font-mono text-xs text-white tabular-nums min-h-[36px]"
+                  className="w-full rounded-md border border-white/15 bg-[#090F1D] px-2 py-1.5 text-center font-mono text-xs text-white tabular-nums min-h-[36px]"
                 />
               </div>
 
@@ -687,7 +687,7 @@ export default function MatchDetailInputs({
                     );
                     onChangeGoalScorers(next);
                   }}
-                  className="w-full rounded-md border border-white/15 bg-[#090D16] px-2 py-1.5 text-xs text-white placeholder:text-slate-500 min-h-[36px]"
+                  className="w-full rounded-md border border-white/15 bg-[#090F1D] px-2 py-1.5 text-xs text-white placeholder:text-slate-500 min-h-[36px]"
                 />
                 <button
                   type="button"

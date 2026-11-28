@@ -11,6 +11,7 @@
     font-family: var(--font-sans);
     background-color: #070b14;
     color: #f1f5f9;
+    scroll-padding-top: 4.5rem;
   }
 
   h1, h2, h3, h4 {

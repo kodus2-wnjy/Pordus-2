@@ -206,23 +206,23 @@ export default function GroupsAndStandingsSection({ matches }: GroupsAndStanding
     SPORT_GROUP_CONFIG.find((c) => c.sportBranch === selectedBranch) || SPORT_GROUP_CONFIG[0];
 
   return (
-    <section id="grup" className="border-t border-white/10 bg-[#0A101D] py-14 sm:py-16">
+    <section id="grup" className="border-t border-white/10 bg-[#0A101E] py-12 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-col items-center text-center">
-          <p className="text-xs font-medium text-emerald-400">
+          <p className="text-xs font-medium text-blue-400">
             Pembagian Group &amp; Klasemen Resmi
           </p>
-          <h2 className="mt-1.5 font-display text-2xl sm:text-4xl font-bold tracking-tight text-white">
+          <h2 className="mt-1.5 font-display text-2xl sm:text-4xl font-bold tracking-tight text-white text-balance">
             Pembagian Group &amp; Klasemen
           </h2>
-          <p className="mt-2 max-w-2xl text-sm text-slate-400">
+          <p className="mt-2 max-w-2xl text-sm text-slate-300">
             Daftar kontingen RW di setiap cabang olahraga beserta klasemen sementara yang terhitung
             otomatis dari hasil pertandingan resmi panitia.
           </p>
         </div>
 
         {/* Sport Branch Selector Tabs */}
-        <div className="mt-7 flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <div className="mt-6 flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar pb-1 snap-x">
           {SPORT_GROUP_CONFIG.map((cfg) => {
             const isActive = cfg.sportBranch === activeDivision.sportBranch;
             return (
@@ -230,10 +230,10 @@ export default function GroupsAndStandingsSection({ matches }: GroupsAndStanding
                 key={cfg.sportBranch}
                 type="button"
                 onClick={() => setSelectedBranch(cfg.sportBranch)}
-                className={`whitespace-nowrap shrink-0 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer min-h-[40px] ${
+                className={`snap-start whitespace-nowrap shrink-0 rounded-xl px-4 py-2 text-xs font-medium transition-colors cursor-pointer min-h-[44px] ${
                   isActive
-                    ? 'bg-emerald-500 text-slate-950 font-semibold'
-                    : 'border border-white/10 bg-[#121826] text-slate-300 hover:bg-white/10 hover:text-white'
+                    ? 'bg-blue-600 text-white font-semibold'
+                    : 'border border-white/10 bg-[#0E1628] text-slate-300 hover:bg-[#142038] hover:text-white'
                 }`}
               >
                 {cfg.displayTitle}
@@ -243,26 +243,26 @@ export default function GroupsAndStandingsSection({ matches }: GroupsAndStanding
         </div>
 
         {/* Format Callout Banner */}
-        <div className="mt-6 rounded-xl border border-emerald-500/20 bg-[#121826] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-5 rounded-2xl border border-blue-500/20 bg-[#0E1628] px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-200">
             {activeDivision.format === 'round_robin' ? (
               <Trophy className="h-4 w-4 text-amber-400 shrink-0" aria-hidden="true" />
             ) : (
-              <Layers className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
+              <Layers className="h-4 w-4 text-blue-400 shrink-0" aria-hidden="true" />
             )}
             <span>
               <strong className="font-semibold text-white">{activeDivision.displayTitle}:</strong>{' '}
               {activeDivision.formatNote}
             </span>
           </div>
-          <span className="font-mono text-xs text-emerald-400">
+          <span className="font-mono text-xs text-blue-400">
             {activeDivision.format === 'round_robin' ? 'Round Robin' : '2 Group (A & B)'}
           </span>
         </div>
 
         {/* Group / Round Robin Standings Tables */}
         <div
-          className={`mt-5 grid gap-5 ${
+          className={`mt-5 grid gap-4 sm:gap-5 ${
             activeDivision.groups.length > 1 ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'
           }`}
         >
@@ -274,9 +274,9 @@ export default function GroupsAndStandingsSection({ matches }: GroupsAndStanding
             return (
               <div
                 key={grp.name}
-                className="overflow-hidden rounded-2xl border border-white/10 bg-[#121826]"
+                className="overflow-hidden rounded-2xl border border-white/10 bg-[#0E1628]"
               >
-                <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0D1320] px-4 py-3.5 sm:px-5">
+                <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#090F1D] px-4 py-3.5 sm:px-5">
                   <div>
                     <h3 className="font-display text-base sm:text-lg font-bold text-white">
                       {grp.name}
@@ -285,7 +285,7 @@ export default function GroupsAndStandingsSection({ matches }: GroupsAndStanding
                       {grp.teams.join(' · ')}
                     </p>
                   </div>
-                  <span className="font-mono text-xs text-slate-400 tabular-nums shrink-0">
+                  <span className="font-mono text-xs text-blue-300 tabular-nums shrink-0">
                     {grp.teams.length} Tim
                   </span>
                 </div>
@@ -294,18 +294,18 @@ export default function GroupsAndStandingsSection({ matches }: GroupsAndStanding
                   <table className="w-full text-left text-xs sm:text-sm">
                     <thead>
                       <tr className="border-b border-white/10 text-slate-400 text-[11px] uppercase tracking-wider">
-                        <th className="px-3.5 py-2.5 font-semibold w-10">#</th>
-                        <th className="px-3 py-2.5 font-semibold">Kontingen</th>
-                        <th className="px-2.5 py-2.5 text-center font-semibold">P</th>
-                        <th className="px-2.5 py-2.5 text-center font-semibold">W</th>
+                        <th className="px-3 sm:px-3.5 py-2.5 font-semibold w-9">#</th>
+                        <th className="px-2.5 sm:px-3 py-2.5 font-semibold">Kontingen</th>
+                        <th className="px-2 sm:px-2.5 py-2.5 text-center font-semibold">P</th>
+                        <th className="px-2 sm:px-2.5 py-2.5 text-center font-semibold">W</th>
                         {activeDivision.sportBranch === 'Futsal Anak' && (
-                          <th className="px-2.5 py-2.5 text-center font-semibold">D</th>
+                          <th className="px-2 sm:px-2.5 py-2.5 text-center font-semibold">D</th>
                         )}
-                        <th className="px-2.5 py-2.5 text-center font-semibold">L</th>
-                        <th className="px-2.5 py-2.5 text-center font-semibold">GA</th>
-                        <th className="px-2.5 py-2.5 text-center font-semibold">GF</th>
-                        <th className="px-2.5 py-2.5 text-center font-semibold">GD</th>
-                        <th className="px-3.5 py-2.5 text-right font-semibold text-emerald-400">
+                        <th className="px-2 sm:px-2.5 py-2.5 text-center font-semibold">L</th>
+                        <th className="px-2 sm:px-2.5 py-2.5 text-center font-semibold">GA</th>
+                        <th className="px-2 sm:px-2.5 py-2.5 text-center font-semibold">GF</th>
+                        <th className="px-2 sm:px-2.5 py-2.5 text-center font-semibold">GD</th>
+                        <th className="px-3 sm:px-3.5 py-2.5 text-right font-semibold text-blue-400">
                           PT
                         </th>
                       </tr>
@@ -320,23 +320,23 @@ export default function GroupsAndStandingsSection({ matches }: GroupsAndStanding
                           <tr
                             key={`${grp.name}-${row.team}`}
                             className={
-                              isTop3RR || isTop2Group ? 'bg-emerald-500/[0.06]' : 'hover:bg-white/[0.02]'
+                              isTop3RR || isTop2Group ? 'bg-blue-500/[0.08]' : 'hover:bg-white/[0.02]'
                             }
                           >
-                            <td className="px-3.5 py-3 font-mono tabular-nums text-slate-400">
+                            <td className="px-3 sm:px-3.5 py-3 font-mono tabular-nums text-slate-400">
                               <span
                                 className={
                                   rank === 1 && hasPlayedAny && row.points > 0
                                     ? 'text-amber-400 font-bold'
                                     : isTop3RR || isTop2Group
-                                    ? 'text-emerald-400 font-semibold'
+                                    ? 'text-blue-400 font-semibold'
                                     : ''
                                 }
                               >
                                 {rank}
                               </span>
                             </td>
-                            <td className="px-3 py-3 font-semibold text-white whitespace-nowrap">
+                            <td className="px-2.5 sm:px-3 py-3 font-semibold text-white whitespace-nowrap">
                               <div className="flex items-center gap-2">
                                 <span>{row.team}</span>
                                 {isTop3RR && (
@@ -347,30 +347,30 @@ export default function GroupsAndStandingsSection({ matches }: GroupsAndStanding
                                 )}
                               </div>
                             </td>
-                            <td className="px-2.5 py-3 text-center font-mono tabular-nums">
+                            <td className="px-2 sm:px-2.5 py-3 text-center font-mono tabular-nums">
                               {row.played}
                             </td>
-                            <td className="px-2.5 py-3 text-center font-mono tabular-nums text-emerald-300">
+                            <td className="px-2 sm:px-2.5 py-3 text-center font-mono tabular-nums text-sky-300">
                               {row.won}
                             </td>
                             {activeDivision.sportBranch === 'Futsal Anak' && (
-                              <td className="px-2.5 py-3 text-center font-mono tabular-nums text-slate-300">
+                              <td className="px-2 sm:px-2.5 py-3 text-center font-mono tabular-nums text-slate-300">
                                 {row.drawn}
                               </td>
                             )}
-                            <td className="px-2.5 py-3 text-center font-mono tabular-nums text-slate-400">
+                            <td className="px-2 sm:px-2.5 py-3 text-center font-mono tabular-nums text-slate-400">
                               {row.lost}
                             </td>
-                            <td className="px-2.5 py-3 text-center font-mono tabular-nums text-slate-300">
+                            <td className="px-2 sm:px-2.5 py-3 text-center font-mono tabular-nums text-slate-300">
                               {row.ga}
                             </td>
-                            <td className="px-2.5 py-3 text-center font-mono tabular-nums text-slate-300">
+                            <td className="px-2 sm:px-2.5 py-3 text-center font-mono tabular-nums text-slate-300">
                               {row.gf}
                             </td>
                             <td
-                              className={`px-2.5 py-3 text-center font-mono tabular-nums ${
+                              className={`px-2 sm:px-2.5 py-3 text-center font-mono tabular-nums ${
                                 row.gf - row.ga > 0
-                                  ? 'text-emerald-300'
+                                  ? 'text-sky-300'
                                   : row.gf - row.ga < 0
                                   ? 'text-rose-300'
                                   : 'text-slate-400'
@@ -380,7 +380,7 @@ export default function GroupsAndStandingsSection({ matches }: GroupsAndStanding
                                 ? `+${row.gf - row.ga}`
                                 : row.gf - row.ga}
                             </td>
-                            <td className="px-3.5 py-3 text-right font-mono font-bold tabular-nums text-emerald-400">
+                            <td className="px-3 sm:px-3.5 py-3 text-right font-mono font-bold tabular-nums text-blue-400">
                               {row.points}
                             </td>
                           </tr>
@@ -394,7 +394,7 @@ export default function GroupsAndStandingsSection({ matches }: GroupsAndStanding
           })}
         </div>
 
-        <p className="mt-4 text-center text-xs text-slate-400">
+        <p className="mt-4 text-center text-xs text-slate-400 leading-relaxed">
           Keterangan: <span className="font-mono text-slate-300">P</span> Main ·{' '}
           <span className="font-mono text-slate-300">W</span> Menang ·{' '}
           {activeDivision.sportBranch === 'Futsal Anak' && (
@@ -406,7 +406,7 @@ export default function GroupsAndStandingsSection({ matches }: GroupsAndStanding
           <span className="font-mono text-slate-300">GA</span> Skor Kemasukan ·{' '}
           <span className="font-mono text-slate-300">GF</span> Skor Memasukkan ·{' '}
           <span className="font-mono text-slate-300">GD</span> Selisih Skor ·{' '}
-          <span className="font-mono text-emerald-400">PT</span> Poin Klasemen (Menang 3, Seri 1, Kalah 0)
+          <span className="font-mono text-blue-400">PT</span> Poin Klasemen (Menang 3, Seri 1, Kalah 0)
         </p>
       </div>
     </section>

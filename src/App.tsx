@@ -6,6 +6,7 @@ import FilePreviewModal from './components/FilePreviewModal';
 import GallerySection from './components/GallerySection';
 import GroupsAndStandingsSection from './components/GroupsAndStandingsSection';
 import HeroSection from './components/HeroSection';
+import MobileBottomNav from './components/MobileBottomNav';
 import Navbar from './components/Navbar';
 import ParticipantsSection from './components/ParticipantsSection';
 import RulesAndScheduleSection from './components/RulesAndScheduleSection';
@@ -253,7 +254,7 @@ export default function App() {
     files.find((f) => f.category === 'hero' && (f.mediaKind === 'image' || f.mediaKind === 'video'));
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#070B14] text-slate-100 flex flex-col pb-14 md:pb-0">
       <Navbar
         onOpenAdmin={() => openAdmin('matches')}
         isAdmin={Boolean(adminToken)}
@@ -263,7 +264,6 @@ export default function App() {
       <main className="flex-1">
         <HeroSection
           heroFile={activeHeroFile}
-          onOpenAdmin={() => openAdmin('matches')}
           onPreviewHero={(file) => setPreviewFile(file)}
         />
 
@@ -297,7 +297,7 @@ export default function App() {
         />
       </main>
 
-      <footer className="border-t border-white/10 bg-[#070A12] py-8">
+      <footer className="border-t border-white/10 bg-[#070B14] py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 text-xs text-slate-400">
           <div className="text-center sm:text-left">
             <p className="font-display text-sm font-semibold text-white">
@@ -307,26 +307,28 @@ export default function App() {
               Desa Wanajaya, Kecamatan Cibitung, Bekasi · Tuan Rumah RW 017 Pesona Gading Cibitung
             </p>
           </div>
-          <div className="flex items-center gap-4">
-            <a href="#beranda" className="hover:text-white transition-colors">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <a href="#beranda" className="hover:text-blue-400 transition-colors min-h-[36px] inline-flex items-center">
               Beranda
             </a>
-            <a href="#peraturan" className="hover:text-white transition-colors">
+            <a href="#peraturan" className="hover:text-blue-400 transition-colors min-h-[36px] inline-flex items-center">
               Peraturan
             </a>
-            <a href="#jadwal" className="hover:text-white transition-colors">
+            <a href="#jadwal" className="hover:text-blue-400 transition-colors min-h-[36px] inline-flex items-center">
               Jadwal &amp; Hasil
             </a>
             <button
               type="button"
               onClick={() => openAdmin('matches')}
-              className="hover:text-white transition-colors cursor-pointer"
+              className="text-blue-400 hover:text-blue-300 font-medium transition-colors cursor-pointer min-h-[36px] inline-flex items-center"
             >
               Panel Admin
             </button>
           </div>
         </div>
       </footer>
+
+      <MobileBottomNav />
 
       {loading && (
         <div className="sr-only" aria-live="polite">

@@ -218,14 +218,14 @@ export default function RulesAndScheduleSection({
   return (
     <>
       {/* Peraturan, Ringkasan Teknis & Dokumen Resmi */}
-      <section id="peraturan" className="border-t border-white/10 bg-[#0D1320] py-14 sm:py-16">
+      <section id="peraturan" className="border-t border-white/10 bg-[#0A101E] py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-medium text-emerald-400">
+              <p className="text-xs font-medium text-blue-400">
                 Panduan Teknis Komite Olahraga Dusun II Wanajaya
               </p>
-              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white text-balance">
                 Ringkasan Peraturan &amp; Dokumen Resmi
               </h2>
               <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
@@ -235,11 +235,11 @@ export default function RulesAndScheduleSection({
             </div>
 
             {officialRulesPdf && (
-              <div className="self-start sm:self-auto">
+              <div className="self-stretch sm:self-auto">
                 <button
                   type="button"
                   onClick={() => onPreviewFile(officialRulesPdf)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer min-h-[40px]"
+                  className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-blue-500 transition-colors cursor-pointer min-h-[44px]"
                 >
                   <BookOpen className="h-4 w-4" aria-hidden="true" />
                   <span>Baca PDF Lengkap</span>
@@ -249,10 +249,10 @@ export default function RulesAndScheduleSection({
           </div>
 
           {/* Highlight Key Rules Strip */}
-          <div className="mt-7 grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="rounded-xl border border-white/10 bg-[#121826] p-4">
+          <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
+            <div className="rounded-2xl border border-white/10 bg-[#0E1628] p-4">
               <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-                <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                <ShieldCheck className="h-4 w-4 text-blue-400 shrink-0" aria-hidden="true" />
                 <span>Kuota Kontingen</span>
               </div>
               <p className="mt-1.5 font-display text-lg font-bold text-white tabular-nums">
@@ -261,34 +261,34 @@ export default function RulesAndScheduleSection({
               <p className="mt-0.5 text-xs text-slate-400">Wajib KTP / KK / Domisili RW</p>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-[#121826] p-4">
+            <div className="rounded-2xl border border-white/10 bg-[#0E1628] p-4">
               <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-                <ListChecks className="h-4 w-4 text-sky-400" aria-hidden="true" />
+                <ListChecks className="h-4 w-4 text-sky-400 shrink-0" aria-hidden="true" />
                 <span>Toleransi Kehadiran</span>
               </div>
-              <p className="mt-1.5 font-display text-lg font-bold text-white tabular-nums">
+              <p className="mt-1.5 font-display text-base sm:text-lg font-bold text-white tabular-nums">
                 15 Menit Sebelum
               </p>
               <p className="mt-0.5 text-xs text-slate-400">Telat &gt;10 menit (3x panggil) = WO</p>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-[#121826] p-4">
+            <div className="rounded-2xl border border-white/10 bg-[#0E1628] p-4">
               <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-                <Scale className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                <Scale className="h-4 w-4 text-amber-400 shrink-0" aria-hidden="true" />
                 <span>Poin Klasemen</span>
               </div>
-              <p className="mt-1.5 font-display text-lg font-bold text-white tabular-nums">
+              <p className="mt-1.5 font-display text-base sm:text-lg font-bold text-white tabular-nums">
                 Menang 3 · Kalah 0
               </p>
               <p className="mt-0.5 text-xs text-slate-400">Tie-break: Poin → Set → Skor</p>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-[#121826] p-4">
+            <div className="rounded-2xl border border-white/10 bg-[#0E1628] p-4">
               <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-                <AlertTriangle className="h-4 w-4 text-rose-400" aria-hidden="true" />
+                <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" aria-hidden="true" />
                 <span>Sanksi WO Tanpa Alasan</span>
               </div>
-              <p className="mt-1.5 font-display text-lg font-bold text-white tabular-nums">
+              <p className="mt-1.5 font-display text-base sm:text-lg font-bold text-white tabular-nums">
                 Kalah WO + Rp 250 rb
               </p>
               <p className="mt-0.5 text-xs text-slate-400">Diskualifikasi untuk kecurangan</p>
@@ -296,9 +296,9 @@ export default function RulesAndScheduleSection({
           </div>
 
           {/* Interactive Chapter Summary Browser (BAB I - BAB VI) */}
-          <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
             {/* Chapter Selector */}
-            <div className="lg:col-span-4 flex lg:flex-col gap-2 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
+            <div className="lg:col-span-4 flex lg:flex-col gap-2 overflow-x-auto no-scrollbar pb-1 lg:pb-0 snap-x">
               {RULE_CHAPTERS.map((chap) => {
                 const isActive = chap.id === activeChapter.id;
                 return (
@@ -306,16 +306,16 @@ export default function RulesAndScheduleSection({
                     key={chap.id}
                     type="button"
                     onClick={() => setActiveChapterId(chap.id)}
-                    className={`shrink-0 text-left rounded-xl border px-4 py-3 transition-colors cursor-pointer min-w-[200px] lg:min-w-0 ${
+                    className={`snap-start shrink-0 text-left rounded-xl border px-4 py-3 transition-colors cursor-pointer min-w-[205px] lg:min-w-0 min-h-[44px] ${
                       isActive
-                        ? 'border-emerald-400/60 bg-emerald-500/10 text-white'
-                        : 'border-white/10 bg-[#121826] text-slate-300 hover:bg-white/5 hover:text-white'
+                        ? 'border-blue-400/60 bg-blue-600/15 text-white'
+                        : 'border-white/10 bg-[#0E1628] text-slate-300 hover:bg-[#142038] hover:text-white'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span
                         className={`font-mono font-semibold ${
-                          isActive ? 'text-emerald-400' : 'text-slate-400'
+                          isActive ? 'text-blue-400' : 'text-slate-400'
                         }`}
                       >
                         {chap.bab}
@@ -329,13 +329,13 @@ export default function RulesAndScheduleSection({
             </div>
 
             {/* Active Chapter Detail */}
-            <div className="lg:col-span-8 rounded-2xl border border-white/10 bg-[#121826] p-5 sm:p-6">
+            <div className="lg:col-span-8 rounded-2xl border border-white/10 bg-[#0E1628] p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
                 <div>
-                  <p className="font-mono text-xs font-semibold text-emerald-400">
+                  <p className="font-mono text-xs font-semibold text-blue-400">
                     {activeChapter.bab} · {activeChapter.pasalRange}
                   </p>
-                  <h3 className="mt-1 font-display text-xl font-bold text-white">
+                  <h3 className="mt-1 font-display text-lg sm:text-xl font-bold text-white">
                     {activeChapter.title}
                   </h3>
                 </div>
@@ -352,7 +352,7 @@ export default function RulesAndScheduleSection({
                 {activeChapter.points.map((pt) => (
                   <div
                     key={pt.label}
-                    className="rounded-xl border border-white/10 bg-[#090D16] p-4"
+                    className="rounded-xl border border-white/10 bg-[#090F1D] p-4"
                   >
                     <p className="text-sm font-semibold text-white">{pt.label}</p>
                     <p className="mt-1 text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -371,7 +371,7 @@ export default function RulesAndScheduleSection({
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {ruleFiles.length === 0 ? (
-                <div className="md:col-span-2 rounded-2xl border border-dashed border-white/10 bg-[#121826] p-8 text-center">
+                <div className="md:col-span-2 rounded-2xl border border-dashed border-white/10 bg-[#0E1628] p-8 text-center">
                   <p className="text-sm text-slate-300">Belum ada dokumen peraturan yang diunggah.</p>
                 </div>
               ) : (
@@ -382,10 +382,10 @@ export default function RulesAndScheduleSection({
                   return (
                     <div
                       key={file.id}
-                      className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#121826] p-5"
+                      className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0E1628] p-5"
                     >
                       <div className="flex items-start gap-3.5">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#090D16] text-emerald-400">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-400/20 bg-[#090F1D] text-blue-400">
                           <FileText className="h-5 w-5" aria-hidden="true" />
                         </div>
                         <div className="min-w-0 flex-1">
@@ -411,7 +411,7 @@ export default function RulesAndScheduleSection({
                         <button
                           type="button"
                           onClick={() => onPreviewFile(file)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer min-h-[40px]"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 transition-colors cursor-pointer min-h-[44px]"
                         >
                           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Pratinjau Dokumen</span>
@@ -419,7 +419,7 @@ export default function RulesAndScheduleSection({
                         <a
                           href={downloadHref}
                           download={file.originalName}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors min-h-[40px]"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors min-h-[44px]"
                         >
                           <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Unduh</span>
@@ -435,19 +435,19 @@ export default function RulesAndScheduleSection({
       </section>
 
       {/* Jadwal & Hasil Pertandingan */}
-      <section id="jadwal" className="border-t border-white/10 py-14 sm:py-16">
+      <section id="jadwal" className="border-t border-white/10 py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div>
-            <p className="text-xs font-medium text-emerald-400">
+            <p className="text-xs font-medium text-blue-400">
               Agenda &amp; Skor Pertandingan
             </p>
-            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white text-balance">
               Jadwal &amp; Hasil Pertandingan
             </h2>
           </div>
 
           {/* Filter Tabs */}
-          <div className="mt-6 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div className="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 snap-x">
             {(
               [
                 ['semua', 'Semua Pertandingan'],
@@ -460,10 +460,10 @@ export default function RulesAndScheduleSection({
                 key={key}
                 type="button"
                 onClick={() => setMatchFilter(key)}
-                className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer min-h-[40px] whitespace-nowrap shrink-0 ${
+                className={`snap-start rounded-xl px-4 py-2 text-xs font-medium transition-colors cursor-pointer min-h-[44px] whitespace-nowrap shrink-0 ${
                   matchFilter === key
-                    ? 'bg-emerald-500 text-slate-950 font-semibold'
-                    : 'border border-white/10 bg-[#121826] text-slate-300 hover:bg-white/10'
+                    ? 'bg-blue-600 text-white font-semibold'
+                    : 'border border-white/10 bg-[#0E1628] text-slate-300 hover:bg-[#142038]'
                 }`}
               >
                 {label}
@@ -575,13 +575,21 @@ export default function RulesAndScheduleSection({
               return (
                 <div
                   key={m.id}
-                  className="rounded-2xl border border-white/10 bg-[#121826] p-5"
+                  className="rounded-2xl border border-white/10 bg-[#0E1628] p-4 sm:p-5"
                 >
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
-                    <span className="font-medium text-emerald-400">
+                    <span className="font-medium text-blue-400 truncate">
                       {m.sportBranch} · {m.round}
                     </span>
-                    <span className="font-medium text-slate-300">
+                    <span
+                      className={`font-semibold shrink-0 ${
+                        m.status === 'selesai'
+                          ? 'text-sky-300'
+                          : m.status === 'berlangsung'
+                          ? 'text-amber-300'
+                          : 'text-slate-300'
+                      }`}
+                    >
                       {m.status === 'selesai'
                         ? 'Selesai'
                         : m.status === 'berlangsung'
@@ -590,32 +598,36 @@ export default function RulesAndScheduleSection({
                     </span>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-[#090D16] border border-white/10 px-4 py-3.5">
+                  <div className="mt-3.5 flex items-center justify-between gap-3 sm:gap-4 rounded-xl bg-[#090F1D] border border-white/10 px-3.5 py-3 sm:px-4 sm:py-3.5">
                     <div className="min-w-0 flex-1">
-                      <p className="font-display text-lg font-bold text-white truncate">{m.teamA}</p>
-                      <p className="text-xs text-slate-400">Kontingen A</p>
+                      <p className="font-display text-base sm:text-lg font-bold text-white truncate">
+                        {m.teamA}
+                      </p>
+                      <p className="text-[11px] sm:text-xs text-slate-400">Kontingen A</p>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0 font-mono text-xl font-bold text-white tabular-nums">
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 rounded-lg bg-[#0E1628] border border-blue-400/20 px-3 py-1.5 font-mono text-lg sm:text-xl font-bold text-white tabular-nums">
                       {m.scoreA !== null && m.scoreB !== null ? (
                         <>
                           <span>{m.scoreA}</span>
-                          <span className="text-slate-500">:</span>
+                          <span className="text-blue-400">:</span>
                           <span>{m.scoreB}</span>
                         </>
                       ) : (
-                        <span className="text-xs font-sans font-semibold text-slate-400">VS</span>
+                        <span className="text-xs font-sans font-semibold text-blue-300">VS</span>
                       )}
                     </div>
 
                     <div className="min-w-0 flex-1 text-right">
-                      <p className="font-display text-lg font-bold text-white truncate">{m.teamB}</p>
-                      <p className="text-xs text-slate-400">Kontingen B</p>
+                      <p className="font-display text-base sm:text-lg font-bold text-white truncate">
+                        {m.teamB}
+                      </p>
+                      <p className="text-[11px] sm:text-xs text-slate-400">Kontingen B</p>
                     </div>
                   </div>
 
                   {detailLines.length > 0 && (
-                    <div className="mt-2.5 space-y-1 text-center font-mono text-xs text-emerald-300 tabular-nums">
+                    <div className="mt-2.5 space-y-1 text-center font-mono text-xs text-sky-300 tabular-nums">
                       {detailLines.map((line, i) => (
                         <p key={i}>{line}</p>
                       ))}
@@ -623,8 +635,8 @@ export default function RulesAndScheduleSection({
                   )}
 
                   {m.goalScorers && m.goalScorers.length > 0 && (
-                    <div className="mt-2.5 rounded-lg bg-[#090D16] border border-white/10 px-3 py-2 text-xs text-slate-300">
-                      <span className="font-semibold text-emerald-400">Pencetak Gol: </span>
+                    <div className="mt-2.5 rounded-lg bg-[#090F1D] border border-white/10 px-3 py-2 text-xs text-slate-300">
+                      <span className="font-semibold text-blue-400">Pencetak Gol: </span>
                       {m.goalScorers
                         .map((g) => {
                           const teamName = g.team === 'A' ? m.teamA : m.teamB;
@@ -663,7 +675,7 @@ export default function RulesAndScheduleSection({
                     key={file.id}
                     type="button"
                     onClick={() => onPreviewFile(file)}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#121826] p-4 text-left hover:border-emerald-400/50 transition-colors cursor-pointer"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0E1628] p-4 text-left hover:border-blue-400/50 transition-colors cursor-pointer min-h-[60px]"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-white">{file.title}</p>
@@ -671,7 +683,7 @@ export default function RulesAndScheduleSection({
                         {formatFileSize(file.size)} · {formatShortDate(file.createdAt)}
                       </p>
                     </div>
-                    <Eye className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                    <Eye className="h-4 w-4 shrink-0 text-blue-400" aria-hidden="true" />
                   </button>
                 ))}
               </div>

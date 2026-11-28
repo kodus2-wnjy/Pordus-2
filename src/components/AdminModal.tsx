@@ -222,6 +222,26 @@ export default function AdminModal({
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  async function refreshAuthStatus() {
+    setAuthStatusLoading(true);
+    try {
+      const r = await fetch('/api/admin/status', { cache: 'no-store' });
+      const data = r.ok ? await r.json() : null;
+      if (data && typeof data.needsSetup === 'boolean') {
+        setNeedsSetup(data.needsSetup);
+        setEnvConfigured(Boolean(data.envConfigured));
+        setHasCustomUsername(Boolean(data.hasCustomUsername));
+        if (data.envConfigured && !data.hasCustomUsername) {
+          setLoginUsername((prev) => prev || 'admin');
+        }
+      }
+    } catch {
+      // Keep default login screen on transient network error
+    } finally {
+      setAuthStatusLoading(false);
+    }
+  }
+
   useEffect(() => {
     if (open) {
       setTab(initialTab);
@@ -232,23 +252,7 @@ export default function AdminModal({
       setAuthError(null);
 
       if (!adminToken) {
-        setAuthStatusLoading(true);
-        fetch('/api/admin/status')
-          .then((r) => (r.ok ? r.json() : null))
-          .then((data) => {
-            if (data && typeof data.needsSetup === 'boolean') {
-              setNeedsSetup(data.needsSetup);
-              setEnvConfigured(Boolean(data.envConfigured));
-              setHasCustomUsername(Boolean(data.hasCustomUsername));
-              if (data.envConfigured && !data.hasCustomUsername) {
-                setLoginUsername((prev) => prev || 'admin');
-              }
-            }
-          })
-          .catch(() => {
-            // Keep default login screen on transient network error
-          })
-          .finally(() => setAuthStatusLoading(false));
+        void refreshAuthStatus();
       }
     }
   }, [open, initialTab, adminToken]);
@@ -468,6 +472,9 @@ export default function AdminModal({
         data = {};
       }
       if (!res.ok || !data.token || !data.username) {
+        if (res.status === 409 || res.status === 400) {
+          void refreshAuthStatus();
+        }
         throw new Error(data.error || `Gagal autentikasi admin (HTTP ${res.status}).`);
       }
       setNeedsSetup(false);
@@ -544,22 +551,27 @@ export default function AdminModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Panel Admin PORDUS II Wanajaya"
       onClick={onClose}
     >
       <div
-        className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#121826] shadow-2xl ${
-          adminToken ? 'max-w-4xl' : 'max-w-md'
+        className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-white/15 bg-[#0E1628] shadow-2xl ${
+          adminToken ? 'sm:max-w-4xl' : 'sm:max-w-md'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile drag handle */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1">
+          <span className="h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
+        </div>
+
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600/20 text-blue-400 border border-blue-400/30">
               {adminToken ? (
                 <Shield className="h-4 w-4" aria-hidden="true" />
               ) : (
@@ -583,7 +595,7 @@ export default function AdminModal({
               <button
                 type="button"
                 onClick={() => void onLogout()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 cursor-pointer min-h-[38px]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 cursor-pointer min-h-[40px]"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Keluar</span>
@@ -602,17 +614,20 @@ export default function AdminModal({
 
         {!adminToken ? (
           /* Login / First-Run Setup Form */
-          <form onSubmit={handleAuthSubmit} className="bg-[#090D16] p-5 sm:p-6 space-y-4">
+          <form
+            onSubmit={handleAuthSubmit}
+            className="flex-1 overflow-y-auto bg-[#090F1D] p-5 sm:p-6 space-y-4"
+          >
             {authStatusLoading ? (
               <p className="py-6 text-center text-sm text-slate-400">
                 Memeriksa status akses admin...
               </p>
             ) : (
               <>
-                <div className="rounded-xl border border-emerald-500/20 bg-[#121826] p-3.5 text-xs text-slate-300 leading-relaxed">
+                <div className="rounded-xl border border-blue-500/25 bg-[#0E1628] p-3.5 text-xs text-slate-300 leading-relaxed">
                   {needsSetup ? (
                     <div className="flex items-start gap-2.5">
-                      <UserCheck className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                      <UserCheck className="h-4 w-4 text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
                       <div>
                         <p className="font-semibold text-white">Aktivasi Akun Admin Pertama Kali</p>
                         <p className="mt-1 text-slate-400">
@@ -626,7 +641,7 @@ export default function AdminModal({
                       <p className="font-semibold text-white">Login Menggunakan Secret Sistem</p>
                       <p className="text-slate-300">
                         {hasCustomUsername
-                          ? 'Masukkan ADMIN_USERNAME dan ADMIN_PASSWORD yang telah diatur di Settings → Secrets.'
+                          ? 'Masukkan nilai ADMIN_USERNAME dan ADMIN_PASSWORD yang tersimpan di Settings → Secrets.'
                           : 'Username default adalah "admin", dengan password dari ADMIN_PASSWORD di Settings → Secrets.'}
                       </p>
                     </div>
@@ -646,10 +661,13 @@ export default function AdminModal({
                     id="admin-username"
                     type="text"
                     autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={loginUsername}
                     onChange={(e) => setLoginUsername(e.target.value)}
                     placeholder="Masukkan username"
-                    className="w-full rounded-lg border border-white/15 bg-[#121826] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none min-h-[42px]"
+                    className="w-full rounded-lg border border-white/15 bg-[#0E1628] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-400 focus:outline-none min-h-[42px]"
                   />
                 </div>
 
@@ -665,7 +683,7 @@ export default function AdminModal({
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder={needsSetup ? 'Minimal 6 karakter' : 'Masukkan password'}
-                      className="w-full rounded-lg border border-white/15 bg-[#121826] pl-3.5 pr-10 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none min-h-[42px]"
+                      className="w-full rounded-lg border border-white/15 bg-[#0E1628] pl-3.5 pr-10 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-400 focus:outline-none min-h-[42px]"
                     />
                     <button
                       type="button"
@@ -690,7 +708,7 @@ export default function AdminModal({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Ulangi password"
-                      className="w-full rounded-lg border border-white/15 bg-[#121826] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none min-h-[42px]"
+                      className="w-full rounded-lg border border-white/15 bg-[#0E1628] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-400 focus:outline-none min-h-[42px]"
                     />
                   </div>
                 )}
@@ -704,7 +722,7 @@ export default function AdminModal({
                 <button
                   type="submit"
                   disabled={authBusy}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer min-h-[44px] disabled:opacity-60"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 text-white hover:bg-blue-500 transition-colors cursor-pointer min-h-[44px] disabled:opacity-60"
                 >
                   <Lock className="h-4 w-4" aria-hidden="true" />
                   <span>
@@ -721,14 +739,14 @@ export default function AdminModal({
         ) : (
           <>
             {/* Mode Tabs */}
-            <div className="flex items-center gap-2 border-b border-white/10 bg-[#0D1320] px-4 py-2.5 sm:px-6 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-2 border-b border-white/10 bg-[#0A101E] px-4 py-2.5 sm:px-6 overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setTab('matches')}
                 className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[40px] ${
                   tab === 'matches'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'border border-white/10 bg-[#121826] text-slate-300 hover:text-white'
+                    ? 'bg-blue-600 text-white'
+                    : 'border border-white/10 bg-[#0E1628] text-slate-300 hover:text-white'
                 }`}
               >
                 <CalendarPlus className="h-4 w-4" aria-hidden="true" />
@@ -740,8 +758,8 @@ export default function AdminModal({
                 onClick={() => setTab('upload')}
                 className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer min-h-[40px] ${
                   tab === 'upload'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'border border-white/10 bg-[#121826] text-slate-300 hover:text-white'
+                    ? 'bg-blue-600 text-white'
+                    : 'border border-white/10 bg-[#0E1628] text-slate-300 hover:text-white'
                 }`}
               >
                 <UploadCloud className="h-4 w-4" aria-hidden="true" />
@@ -750,13 +768,13 @@ export default function AdminModal({
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto bg-[#090D16] p-4 sm:p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto bg-[#090F1D] p-4 sm:p-6 space-y-6">
           {tab === 'matches' ? (
             <>
               {/* Add New Match Form */}
               <form
                 onSubmit={handleSubmitNewMatch}
-                className="rounded-2xl border border-white/10 bg-[#121826] p-4 sm:p-5 space-y-4"
+                className="rounded-2xl border border-white/10 bg-[#0E1628] p-4 sm:p-5 space-y-4"
               >
                 <h3 className="font-display text-base font-semibold text-white">
                   Tambah Jadwal / Input Hasil Pertandingan Baru
@@ -768,7 +786,7 @@ export default function AdminModal({
                     <select
                       value={sportBranch}
                       onChange={(e) => setSportBranch(e.target.value)}
-                      className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
+                      className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white min-h-[42px]"
                     >
                       {SPORT_BRANCHES.map((b) => (
                         <option key={b} value={b}>
@@ -786,7 +804,7 @@ export default function AdminModal({
                       value={round}
                       onChange={(e) => setRound(e.target.value)}
                       placeholder="Contoh: Penyisihan Group A"
-                      className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
+                      className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white min-h-[42px]"
                     />
                     <datalist id="round-suggestions">
                       <option value="Penyisihan Group A" />
@@ -806,7 +824,7 @@ export default function AdminModal({
                       onChange={(e) =>
                         setStatus(e.target.value as 'terjadwal' | 'berlangsung' | 'selesai')
                       }
-                      className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
+                      className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white min-h-[42px]"
                     >
                       <option value="terjadwal">Terjadwal</option>
                       <option value="berlangsung">Sedang Berlangsung</option>
@@ -819,7 +837,7 @@ export default function AdminModal({
                     <select
                       value={teamA}
                       onChange={(e) => setTeamA(e.target.value)}
-                      className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
+                      className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white min-h-[42px]"
                     >
                       {RW_OPTIONS.map((r) => (
                         <option key={r} value={r}>
@@ -834,7 +852,7 @@ export default function AdminModal({
                     <select
                       value={teamB}
                       onChange={(e) => setTeamB(e.target.value)}
-                      className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
+                      className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white min-h-[42px]"
                     >
                       {RW_OPTIONS.map((r) => (
                         <option key={r} value={r}>
@@ -853,7 +871,7 @@ export default function AdminModal({
                         value={scoreA}
                         onChange={(e) => setScoreA(e.target.value)}
                         placeholder="-"
-                        className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white font-mono tabular-nums min-h-[42px]"
+                        className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white font-mono tabular-nums min-h-[42px]"
                       />
                     </div>
                     <div>
@@ -864,7 +882,7 @@ export default function AdminModal({
                         value={scoreB}
                         onChange={(e) => setScoreB(e.target.value)}
                         placeholder="-"
-                        className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white font-mono tabular-nums min-h-[42px]"
+                        className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white font-mono tabular-nums min-h-[42px]"
                       />
                     </div>
                   </div>
@@ -892,7 +910,7 @@ export default function AdminModal({
                       type="text"
                       value={dateLabel}
                       onChange={(e) => setDateLabel(e.target.value)}
-                      className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
+                      className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white min-h-[42px]"
                     />
                   </div>
 
@@ -902,7 +920,7 @@ export default function AdminModal({
                       type="text"
                       value={timeLabel}
                       onChange={(e) => setTimeLabel(e.target.value)}
-                      className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
+                      className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white min-h-[42px]"
                     />
                   </div>
 
@@ -912,7 +930,7 @@ export default function AdminModal({
                       type="text"
                       value={venue}
                       onChange={(e) => setVenue(e.target.value)}
-                      className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
+                      className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white min-h-[42px]"
                     />
                   </div>
                 </div>
@@ -924,8 +942,8 @@ export default function AdminModal({
                 )}
 
                 {matchNotice && (
-                  <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <div className="flex items-center gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-200">
+                    <CheckCircle2 className="h-4 w-4 text-blue-400 shrink-0" />
                     <span>{matchNotice}</span>
                   </div>
                 )}
@@ -934,7 +952,7 @@ export default function AdminModal({
                   <button
                     type="submit"
                     disabled={savingMatch}
-                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer min-h-[42px]"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-blue-500 transition-colors cursor-pointer min-h-[44px]"
                   >
                     <CalendarPlus className="h-4 w-4" aria-hidden="true" />
                     <span>{savingMatch ? 'Menyimpan...' : 'Simpan Jadwal & Hasil'}</span>
@@ -943,7 +961,7 @@ export default function AdminModal({
               </form>
 
               {/* Existing Matches Quick Score Editor */}
-              <div className="rounded-2xl border border-white/10 bg-[#121826] p-4 sm:p-5">
+              <div className="rounded-2xl border border-white/10 bg-[#0E1628] p-4 sm:p-5">
                 <h3 className="font-display text-base font-semibold text-white mb-3">
                   Update Skor &amp; Status Pertandingan ({matches.length})
                 </h3>
@@ -957,11 +975,11 @@ export default function AdminModal({
                     return (
                       <div
                         key={m.id}
-                        className="rounded-xl border border-white/10 bg-[#090D16] p-3.5 space-y-3"
+                        className="rounded-xl border border-white/10 bg-[#090F1D] p-3.5 space-y-3"
                       >
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="text-xs font-medium text-emerald-400">
+                            <p className="text-xs font-medium text-blue-400">
                               {m.sportBranch} · {m.round}
                             </p>
                             <p className="mt-0.5 font-display text-sm sm:text-base font-bold text-white">
@@ -985,7 +1003,7 @@ export default function AdminModal({
                                 }))
                               }
                               placeholder="A"
-                              className="w-14 rounded-lg border border-white/15 bg-[#121826] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[38px]"
+                              className="w-14 rounded-lg border border-white/15 bg-[#0E1628] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[38px]"
                             />
                             <span className="text-slate-500 font-bold">:</span>
                             <input
@@ -1000,7 +1018,7 @@ export default function AdminModal({
                                 }))
                               }
                               placeholder="B"
-                              className="w-14 rounded-lg border border-white/15 bg-[#121826] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[38px]"
+                              className="w-14 rounded-lg border border-white/15 bg-[#0E1628] px-2 py-1.5 text-center font-mono text-sm text-white tabular-nums min-h-[38px]"
                             />
 
                             <select
@@ -1015,7 +1033,7 @@ export default function AdminModal({
                                   },
                                 }))
                               }
-                              className="rounded-lg border border-white/15 bg-[#121826] px-2.5 py-1.5 text-xs text-white min-h-[38px]"
+                              className="rounded-lg border border-white/15 bg-[#0E1628] px-2.5 py-1.5 text-xs text-white min-h-[38px]"
                             >
                               <option value="terjadwal">Terjadwal</option>
                               <option value="berlangsung">Berlangsung</option>
@@ -1025,7 +1043,7 @@ export default function AdminModal({
                             <button
                               type="button"
                               onClick={() => void handleSaveInlineMatch(m)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 cursor-pointer min-h-[38px]"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 transition-colors cursor-pointer min-h-[40px]"
                             >
                               {isSaved ? (
                                 <>
@@ -1044,7 +1062,7 @@ export default function AdminModal({
                               type="button"
                               onClick={() => void onDeleteMatch(m.id)}
                               aria-label={`Hapus pertandingan ${m.teamA} vs ${m.teamB}`}
-                              className="inline-flex items-center justify-center rounded-lg border border-rose-500/20 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20 cursor-pointer min-h-[38px] min-w-[38px]"
+                              className="inline-flex items-center justify-center rounded-lg border border-rose-500/20 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20 cursor-pointer min-h-[40px] min-w-[40px]"
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -1126,7 +1144,7 @@ export default function AdminModal({
           ) : (
             <>
               {/* Upload File Box */}
-              <div className="rounded-2xl border border-white/10 bg-[#121826] p-4 sm:p-5 space-y-4">
+              <div className="rounded-2xl border border-white/10 bg-[#0E1628] p-4 sm:p-5 space-y-4">
                 <h3 className="font-display text-base font-semibold text-white">
                   Unggah File Baru (Otomatis Tampil di Website)
                 </h3>
@@ -1139,7 +1157,7 @@ export default function AdminModal({
                     <select
                       value={uploadCategory}
                       onChange={(e) => setUploadCategory(e.target.value as UploadCategoryChoice)}
-                      className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
+                      className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white min-h-[42px]"
                     >
                       <option value="auto">Deteksi Otomatis (Berdasarkan Tipe File)</option>
                       <option value="galeri">Galeri Dokumentasi</option>
@@ -1159,7 +1177,7 @@ export default function AdminModal({
                       value={uploadTitle}
                       onChange={(e) => setUploadTitle(e.target.value)}
                       placeholder="Kosongkan untuk pakai nama file"
-                      className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white placeholder:text-slate-500 min-h-[42px]"
+                      className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white placeholder:text-slate-500 min-h-[42px]"
                     />
                   </div>
 
@@ -1170,7 +1188,7 @@ export default function AdminModal({
                         <select
                           value={uploadBranch}
                           onChange={(e) => setUploadBranch(e.target.value)}
-                          className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
+                          className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white min-h-[42px]"
                         >
                           {SPORT_BRANCHES.map((b) => (
                             <option key={b} value={b}>
@@ -1184,7 +1202,7 @@ export default function AdminModal({
                         <select
                           value={uploadRw}
                           onChange={(e) => setUploadRw(e.target.value)}
-                          className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
+                          className="w-full rounded-lg border border-white/15 bg-[#090F1D] px-3 py-2 text-sm text-white min-h-[42px]"
                         >
                           {RW_OPTIONS.map((r) => (
                             <option key={r} value={r}>
@@ -1207,7 +1225,7 @@ export default function AdminModal({
                       fileInputRef.current?.click();
                     }
                   }}
-                  className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/15 bg-[#090D16] px-4 py-7 text-center hover:border-emerald-400/60 transition-colors cursor-pointer"
+                  className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/15 bg-[#090F1D] px-4 py-7 text-center hover:border-blue-400/60 transition-colors cursor-pointer"
                 >
                   <input
                     ref={fileInputRef}
@@ -1217,7 +1235,7 @@ export default function AdminModal({
                     className="sr-only"
                     onChange={(e) => void handleAdminUpload(e.target.files)}
                   />
-                  <UploadCloud className="h-9 w-9 text-emerald-400" aria-hidden="true" />
+                  <UploadCloud className="h-9 w-9 text-blue-400" aria-hidden="true" />
                   <p className="mt-2.5 text-sm font-semibold text-white">
                     {uploading ? 'Mengunggah file...' : 'Klik untuk memilih file dari perangkat'}
                   </p>
@@ -1233,15 +1251,15 @@ export default function AdminModal({
                 )}
 
                 {uploadNotice && (
-                  <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <div className="flex items-center gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-200">
+                    <CheckCircle2 className="h-4 w-4 text-blue-400 shrink-0" />
                     <span>{uploadNotice}</span>
                   </div>
                 )}
               </div>
 
               {/* Quick Manage Existing Files */}
-              <div className="rounded-2xl border border-white/10 bg-[#121826] p-4 sm:p-5">
+              <div className="rounded-2xl border border-white/10 bg-[#0E1628] p-4 sm:p-5">
                 <h3 className="font-display text-base font-semibold text-white mb-3">
                   Daftar Berkas Terdaftar ({files.length})
                 </h3>
@@ -1251,7 +1269,7 @@ export default function AdminModal({
                     return (
                       <div
                         key={file.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#090D16] px-3.5 py-2.5"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#090F1D] px-3.5 py-2.5"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-white">{file.title}</p>
@@ -1267,7 +1285,7 @@ export default function AdminModal({
                           <button
                             type="button"
                             onClick={() => onPreviewFile(file)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs text-white hover:bg-white/15 cursor-pointer min-h-[34px]"
+                            className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs text-white hover:bg-white/15 cursor-pointer min-h-[38px]"
                           >
                             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Lihat</span>
@@ -1277,7 +1295,7 @@ export default function AdminModal({
                             <button
                               type="button"
                               onClick={() => void onSetHero(file)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs text-emerald-300 hover:bg-emerald-500/20 cursor-pointer min-h-[34px]"
+                              className="inline-flex items-center gap-1 rounded-lg border border-blue-500/30 bg-blue-500/10 px-2.5 py-1.5 text-xs text-sky-300 hover:bg-blue-500/20 cursor-pointer min-h-[38px]"
                             >
                               <Star className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Banner</span>
@@ -1289,7 +1307,7 @@ export default function AdminModal({
                               type="button"
                               onClick={() => void onDeleteFile(file.id)}
                               aria-label={`Hapus ${file.title}`}
-                              className="inline-flex items-center justify-center rounded-lg border border-rose-500/20 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/20 cursor-pointer min-h-[34px] min-w-[34px]"
+                              className="inline-flex items-center justify-center rounded-lg border border-rose-500/20 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/20 cursor-pointer min-h-[38px] min-w-[38px]"
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>

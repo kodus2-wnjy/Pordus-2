@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -120,8 +121,48 @@ const ADMIN_SESSION_SECRET =
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 const revokedTokenIds = new Set<string>();
 
+function stripMatchingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function getConfiguredEnvAdmin(): {
+  configured: boolean;
+  username: string;
+  hasCustomUsername: boolean;
+  passwordCandidates: string[];
+} {
+  const rawPass = process.env.ADMIN_PASSWORD || '';
+  const trimmedPass = rawPass.trim();
+  const unquotedPass = stripMatchingQuotes(rawPass);
+  const configured = unquotedPass.length > 0;
+
+  const rawUser = process.env.ADMIN_USERNAME || '';
+  const unquotedUser = stripMatchingQuotes(rawUser);
+  const hasCustomUsername = unquotedUser.length > 0;
+  const username = hasCustomUsername ? unquotedUser : 'admin';
+
+  const passwordCandidates = Array.from(
+    new Set([rawPass, trimmedPass, unquotedPass].filter((v) => v.length > 0))
+  );
+
+  return {
+    configured,
+    username,
+    hasCustomUsername,
+    passwordCandidates,
+  };
+}
+
 function isEnvAdminConfigured(): boolean {
-  return Boolean(process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.trim().length > 0);
+  return getConfiguredEnvAdmin().configured;
 }
 
 function sha256Buffer(value: string): Buffer {
@@ -652,17 +693,19 @@ async function startServer(): Promise<void> {
   syncDiskUploadsToDb();
 
   // Admin Authentication Endpoints
+  app.use('/api/admin', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    next();
+  });
+
   app.get('/api/admin/status', (req, res) => {
     const db = readDb();
-    const envConfigured = isEnvAdminConfigured();
-    const hasCustomUsername = Boolean(
-      process.env.ADMIN_USERNAME && process.env.ADMIN_USERNAME.trim().length > 0
-    );
+    const envAdmin = getConfiguredEnvAdmin();
     const session = verifyAdminToken(req);
     res.json({
-      needsSetup: !envConfigured && !db.adminCredential,
-      envConfigured,
-      hasCustomUsername,
+      needsSetup: !envAdmin.configured && !db.adminCredential,
+      envConfigured: envAdmin.configured,
+      hasCustomUsername: envAdmin.hasCustomUsername,
       authenticated: Boolean(session),
       username: session?.username || null,
     });
@@ -718,23 +761,21 @@ async function startServer(): Promise<void> {
       return;
     }
 
-    if (isEnvAdminConfigured()) {
-      const expectedUser = (process.env.ADMIN_USERNAME || 'admin').trim();
-      const expectedPass = process.env.ADMIN_PASSWORD || '';
+    const envAdmin = getConfiguredEnvAdmin();
+    if (envAdmin.configured) {
       const validUser = verifyConstantTimeString(
         username.toLowerCase(),
-        expectedUser.toLowerCase()
+        envAdmin.username.toLowerCase()
       );
-      const validPass =
-        verifyConstantTimeString(password, expectedPass) ||
-        (expectedPass !== expectedPass.trim() &&
-          verifyConstantTimeString(password, expectedPass.trim()));
+      const validPass = envAdmin.passwordCandidates.some((candidate) =>
+        verifyConstantTimeString(password, candidate)
+      );
       if (!validUser || !validPass) {
         res.status(401).json({ error: 'Username atau password admin tidak sesuai.' });
         return;
       }
-      const { token, expiresAt } = createAdminToken(expectedUser);
-      res.json({ token, username: expectedUser, expiresAt });
+      const { token, expiresAt } = createAdminToken(envAdmin.username);
+      res.json({ token, username: envAdmin.username, expiresAt });
       return;
     }
 
@@ -1348,6 +1389,9 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   } else {
     const distDir = path.join(ROOT_DIR, 'dist');
+    app.use('/api/*', (_req, res) => {
+      res.status(404).json({ error: 'Endpoint API tidak ditemukan.' });
+    });
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
