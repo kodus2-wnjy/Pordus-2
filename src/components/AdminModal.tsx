@@ -180,6 +180,8 @@ export default function AdminModal({
   // Auth gate state
   const [authStatusLoading, setAuthStatusLoading] = useState(false);
   const [needsSetup, setNeedsSetup] = useState(false);
+  const [envConfigured, setEnvConfigured] = useState(false);
+  const [hasCustomUsername, setHasCustomUsername] = useState(false);
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -236,6 +238,11 @@ export default function AdminModal({
           .then((data) => {
             if (data && typeof data.needsSetup === 'boolean') {
               setNeedsSetup(data.needsSetup);
+              setEnvConfigured(Boolean(data.envConfigured));
+              setHasCustomUsername(Boolean(data.hasCustomUsername));
+              if (data.envConfigured && !data.hasCustomUsername) {
+                setLoginUsername((prev) => prev || 'admin');
+              }
             }
           })
           .catch(() => {
@@ -453,9 +460,15 @@ export default function AdminModal({
           password: loginPassword,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Gagal autentikasi admin.');
+      const rawText = await res.text();
+      let data: { token?: string; username?: string; error?: string } = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        data = {};
+      }
+      if (!res.ok || !data.token || !data.username) {
+        throw new Error(data.error || `Gagal autentikasi admin (HTTP ${res.status}).`);
       }
       setNeedsSetup(false);
       setLoginPassword('');
@@ -608,10 +621,19 @@ export default function AdminModal({
                         </p>
                       </div>
                     </div>
+                  ) : envConfigured ? (
+                    <div className="space-y-1">
+                      <p className="font-semibold text-white">Login Menggunakan Secret Sistem</p>
+                      <p className="text-slate-300">
+                        {hasCustomUsername
+                          ? 'Masukkan ADMIN_USERNAME dan ADMIN_PASSWORD yang telah diatur di Settings → Secrets.'
+                          : 'Username default adalah "admin", dengan password dari ADMIN_PASSWORD di Settings → Secrets.'}
+                      </p>
+                    </div>
                   ) : (
                     <p className="text-slate-300">
-                      Hanya panitia resmi dengan username dan password yang dapat menambah atau
-                      mengubah jadwal, skor pertandingan, serta mengunggah berkas.
+                      Masukkan username dan password panitia untuk membuka menu input jadwal, hasil
+                      pertandingan, serta unggah berkas.
                     </p>
                   )}
                 </div>
@@ -760,11 +782,21 @@ export default function AdminModal({
                     <label className="block text-xs text-slate-400 mb-1">Babak</label>
                     <input
                       type="text"
+                      list="round-suggestions"
                       value={round}
                       onChange={(e) => setRound(e.target.value)}
-                      placeholder="Contoh: Penyisihan Grup A"
+                      placeholder="Contoh: Penyisihan Group A"
                       className="w-full rounded-lg border border-white/15 bg-[#090D16] px-3 py-2 text-sm text-white min-h-[42px]"
                     />
+                    <datalist id="round-suggestions">
+                      <option value="Penyisihan Group A" />
+                      <option value="Penyisihan Group B" />
+                      <option value="Round Robin" />
+                      <option value="Perempat Final" />
+                      <option value="Semifinal" />
+                      <option value="Perebutan Juara 3" />
+                      <option value="Final" />
+                    </datalist>
                   </div>
 
                   <div>

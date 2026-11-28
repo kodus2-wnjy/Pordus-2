@@ -4,6 +4,7 @@ import AdminModal, { AdminTab } from './components/AdminModal';
 import CommentsSection from './components/CommentsSection';
 import FilePreviewModal from './components/FilePreviewModal';
 import GallerySection from './components/GallerySection';
+import GroupsAndStandingsSection from './components/GroupsAndStandingsSection';
 import HeroSection from './components/HeroSection';
 import Navbar from './components/Navbar';
 import ParticipantsSection from './components/ParticipantsSection';
@@ -282,6 +283,8 @@ export default function App() {
           matches={matches}
           onPreviewFile={(file) => setPreviewFile(file)}
         />
+
+        <GroupsAndStandingsSection matches={matches} />
 
         <GallerySection
           files={files}

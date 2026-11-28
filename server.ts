@@ -655,10 +655,14 @@ async function startServer(): Promise<void> {
   app.get('/api/admin/status', (req, res) => {
     const db = readDb();
     const envConfigured = isEnvAdminConfigured();
+    const hasCustomUsername = Boolean(
+      process.env.ADMIN_USERNAME && process.env.ADMIN_USERNAME.trim().length > 0
+    );
     const session = verifyAdminToken(req);
     res.json({
       needsSetup: !envConfigured && !db.adminCredential,
       envConfigured,
+      hasCustomUsername,
       authenticated: Boolean(session),
       username: session?.username || null,
     });
@@ -717,8 +721,14 @@ async function startServer(): Promise<void> {
     if (isEnvAdminConfigured()) {
       const expectedUser = (process.env.ADMIN_USERNAME || 'admin').trim();
       const expectedPass = process.env.ADMIN_PASSWORD || '';
-      const validUser = verifyConstantTimeString(username, expectedUser);
-      const validPass = verifyConstantTimeString(password, expectedPass);
+      const validUser = verifyConstantTimeString(
+        username.toLowerCase(),
+        expectedUser.toLowerCase()
+      );
+      const validPass =
+        verifyConstantTimeString(password, expectedPass) ||
+        (expectedPass !== expectedPass.trim() &&
+          verifyConstantTimeString(password, expectedPass.trim()));
       if (!validUser || !validPass) {
         res.status(401).json({ error: 'Username atau password admin tidak sesuai.' });
         return;
@@ -736,7 +746,10 @@ async function startServer(): Promise<void> {
       return;
     }
 
-    const validUser = verifyConstantTimeString(username, db.adminCredential.username);
+    const validUser = verifyConstantTimeString(
+      username.toLowerCase(),
+      db.adminCredential.username.trim().toLowerCase()
+    );
     const validPass = verifyPasswordHash(
       password,
       db.adminCredential.salt,

@@ -119,7 +119,94 @@ export const RW_OPTIONS = [
   'RW 017',
   'RW 018',
   'RW 019',
+  'RW 021',
+  'RW 022',
+  'RW 023',
+  'RW 025',
+  'RW 030',
 ] as const;
+
+export interface SportGroupEntry {
+  name: string;
+  teams: string[];
+}
+
+export interface SportDivisionConfig {
+  sportBranch: (typeof SPORT_BRANCHES)[number];
+  displayTitle: string;
+  format: 'groups' | 'round_robin';
+  formatNote: string;
+  groups: SportGroupEntry[];
+}
+
+export const SPORT_GROUP_CONFIG: SportDivisionConfig[] = [
+  {
+    sportBranch: 'Voli Putra',
+    displayTitle: 'Bola Voli Putra',
+    format: 'groups',
+    formatNote: 'Sistem Penyisihan 2 Group (Group A & Group B)',
+    groups: [
+      { name: 'Group A', teams: ['RW 013', 'RW 016', 'RW 025', 'RW 030'] },
+      { name: 'Group B', teams: ['RW 025', 'RW 017', 'RW 021', 'RW 022'] },
+    ],
+  },
+  {
+    sportBranch: 'Bulu Tangkis Putra',
+    displayTitle: 'Bulu Tangkis Putra',
+    format: 'groups',
+    formatNote: 'Sistem Penyisihan 2 Group (Group A & Group B)',
+    groups: [
+      { name: 'Group A', teams: ['RW 013', 'RW 017', 'RW 030'] },
+      { name: 'Group B', teams: ['RW 015', 'RW 016', 'RW 022', 'RW 025'] },
+    ],
+  },
+  {
+    sportBranch: 'Bulu Tangkis Putri',
+    displayTitle: 'Bulu Tangkis Putri',
+    format: 'groups',
+    formatNote: 'Sistem Penyisihan 2 Group (Group A & Group B)',
+    groups: [
+      { name: 'Group A', teams: ['RW 016', 'RW 022', 'RW 030'] },
+      { name: 'Group B', teams: ['RW 013', 'RW 015', 'RW 017', 'RW 025'] },
+    ],
+  },
+  {
+    sportBranch: 'Tenis Meja',
+    displayTitle: 'Tenis Meja',
+    format: 'groups',
+    formatNote: 'Sistem Penyisihan 2 Group (Group A & Group B)',
+    groups: [
+      { name: 'Group A', teams: ['RW 023', 'RW 017', 'RW 022', 'RW 025'] },
+      { name: 'Group B', teams: ['RW 015', 'RW 016', 'RW 021', 'RW 030'] },
+    ],
+  },
+  {
+    sportBranch: 'Voli Putri',
+    displayTitle: 'Voli Putri',
+    format: 'round_robin',
+    formatNote:
+      'Memakai sistem Round Robin tanpa pembagian group. Juara ditentukan dari peringkat akhir klasemen.',
+    groups: [
+      {
+        name: 'Klasemen Round Robin (Tanpa Pembagian Group)',
+        teams: ['RW 013', 'RW 015', 'RW 017', 'RW 022', 'RW 025'],
+      },
+    ],
+  },
+  {
+    sportBranch: 'Futsal Anak',
+    displayTitle: 'Futsal Anak',
+    format: 'round_robin',
+    formatNote:
+      'Memakai sistem Round Robin tanpa pembagian group. Juara ditentukan dari peringkat akhir klasemen.',
+    groups: [
+      {
+        name: 'Klasemen Round Robin (Tanpa Pembagian Group)',
+        teams: ['RW 013', 'RW 017', 'RW 021', 'RW 025'],
+      },
+    ],
+  },
+];
 
 export function formatFileSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';

@@ -9,9 +9,10 @@ interface NavbarProps {
 
 const NAV_LINKS = [
   { href: '#beranda', label: 'Beranda' },
+  { href: '#peserta', label: 'Peserta' },
   { href: '#peraturan', label: 'Peraturan' },
   { href: '#jadwal', label: 'Jadwal & Hasil' },
-  { href: '#peserta', label: 'Peserta' },
+  { href: '#grup', label: 'Group & Klasemen' },
   { href: '#galeri', label: 'Galeri' },
 ];
 
